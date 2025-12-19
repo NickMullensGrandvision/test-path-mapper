@@ -1,0 +1,258 @@
+.test-step-node {
+  min-width: 150px;
+  background: #2a2a2a;
+  border: 2px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 0;
+  color: #fff;
+}
+
+.test-step-node.type-page {
+  border-color: #0066cc;
+}
+
+.test-step-node.type-action {
+  border-color: #00cc66;
+}
+
+.test-step-node.type-decision {
+  border-color: #cc9900;
+}
+
+.test-step-node.type-endpoint {
+  border-color: #9900cc;
+}
+
+.test-step-node.type-subflow {
+  border-color: #00cccc;
+}
+
+.test-step-node.type-flowTransition {
+  border-color: #ff6600;
+  background: rgba(255, 102, 0, 0.05);
+}
+
+.test-step-node.type-start {
+  border-color: #00ff00;
+  background: rgba(0, 255, 0, 0.1);
+}
+
+.test-step-node.type-entryPoint {
+  border-color: #ff0099;
+  background: rgba(255, 0, 153, 0.1);
+}
+
+.node-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.dead-end-warning {
+  margin-left: auto;
+  font-size: 1.2rem;
+  animation: pulse 2s infinite;
+  cursor: help;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.test-step-node:has(.dead-end-warning) {
+  border-color: #ff0000 !important;
+  box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+  background: rgba(255, 0, 0, 0.1);
+}
+.node-icon {
+  font-size: 1.2rem;
+}
+
+.node-type {
+  flex: 1;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.node-delete {
+  background: none;
+  border: none;
+  color: #cc3300;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.node-delete:hover {
+  color: #ff4400;
+}
+
+.node-label {
+  padding: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  min-height: 20px;
+}
+
+.node-label:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.node-label-input {
+  width: 100%;
+  background: #1a1a1a;
+  border: 1px solid #0066cc;
+  color: #fff;
+  padding: 0.25rem;
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.endpoint-selector {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  justify-content: center;
+}
+
+.endpoint-selector button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.endpoint-selector button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.endpoint-selector button.active {
+  background: rgba(153, 0, 204, 0.3);
+  border-color: #9900cc;
+  transform: scale(1.1);
+}
+
+.subflow-selector {
+  padding: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.flow-select {
+  width: 100%;
+  background: #1a1a1a;
+  border: 1px solid #00cccc;
+  color: #fff;
+  padding: 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.flow-select:hover {
+  background: #2a2a2a;
+}
+
+.flow-transition-selector {
+  padding: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 102, 0, 0.05);
+}
+
+.flow-transition-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #ff6600;
+  margin-bottom: 0.25rem;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.flow-transition-selector .flow-select {
+  border-color: #ff6600;
+}
+
+.btn-navigate-to-flow {
+  margin-top: 0.5rem;
+  width: 100%;
+  background: #ff6600;
+  color: #fff;
+  border: none;
+  padding: 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.btn-navigate-to-flow:hover {
+  background: #dd5500;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(255, 102, 0, 0.3);
+}
+
+.btn-navigate-to-flow:active {
+  transform: translateY(0);
+}
+
+/* Context Menu for Page Nodes */
+.context-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: white;
+  border: 2px solid #4a90e2;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.context-menu-item {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  background: white;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #333;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.context-menu-item:hover {
+  background: #f0f7ff;
+  color: #4a90e2;
+}
+
+/* Element Badge for Pages with Elements */
+.element-badge {
+  background: #ff9800;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  margin-left: 4px;
+  cursor: help;
+}

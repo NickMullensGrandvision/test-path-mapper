@@ -1,0 +1,29 @@
+Omschrijving,Type,Eindpunt Type,Volgende Stap,Beschrijving,Swimlane
+User Action: Register/Login from Cart Page,Start,,Validate Cart,Customer initiates registration or login,Customer
+Validate Cart,Page,,Validation Cart,Front-end validates cart,Front-end
+Validation Cart,Page,,Cart Valid?,Validation service processes cart,Validation Service
+Cart Valid?,Decision,,"Go to Checkout Page,Display Cart Errors",Check if cart validation passed,Validation Service
+Go to Checkout Page,Action,,Logged In?,Navigate to checkout (YES path),Front-end
+Display Cart Errors,Action,,Redirected to Item page,Show validation errors (NO path),Front-end
+Redirected to Item page,Page,,,User sent back to item page,Customer
+Logged In?,Decision,,"Get Messages get/basket,Store Login Attempt",Check user authentication status,Customer
+Store Login Attempt,Action,,User Action: Attempt to Login,Store failed login attempt (NO path),Customer
+User Action: Attempt to Login,Action,,Login,User tries to login,Customer
+Login,Page,,Login Succeeded?,Login page,Front-end
+Login Succeeded?,Decision,,"Get Messages get/basket,Store Login Attempt",Check login success (YES -> Get Messages | NO -> Store Login),Customer
+Get Messages get/basket,Action,,Set/Update Cart,Retrieve basket messages,Shopping Basket Service
+Get Obligations put/basket,Action,,Get Messages get/basket,Update basket obligations,Shopping Basket Service
+Get Obligations get/basket,Action,,Get Obligations post/basket,Get basket obligations,Shopping Basket Service
+Set/Update Cart,Action,,Get Obligations post/basket,Update cart contents,Customer
+Get Obligations post/basket,Action,,Get Obligations Fund,Post basket obligations,Shopping Basket Service
+Get Obligations Fund,Action,,PMT v1,Get fund obligations,Payment Service
+PMT v1,Action,,Get Messages get/basket,Payment step 1,Payment Service
+Get Obligations delivery Address,Action,,Get Messages get/basket,Get delivery address,Shopping Basket Service
+Set Delivery Address,Action,,User Action: Fill In Register Page,Update delivery address,Shopping Basket Service
+User Action: Fill In Register Page,Action,,Validate & Get Cart,User fills registration form,Customer
+Validate & Get Cart,Action,,Validation Cart,Validate and retrieve cart,Front-end
+Display Cart Errors,Action,,User Action: Payment Page,Show errors,Front-end
+User Action: Payment Page,Action,,Order Delivery,Navigate to payment,Customer
+Order Delivery,Page,,Confirmation Method,Delivery confirmation,Customer Service
+Confirmation Method,Page,,Success,Payment confirmation method,Payment Service
+Success,Endpoint,Success,,Order complete successfully,Payment Service

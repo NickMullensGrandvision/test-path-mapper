@@ -1,0 +1,77 @@
+.flow-connections-panel {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.connections-section {
+  margin-bottom: 1rem;
+}
+
+.connections-section:last-child {
+  margin-bottom: 0;
+}
+
+.connections-section h4 {
+  color: #fff;
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.connections-section.incoming h4 {
+  color: #66ff66;
+}
+
+.connections-section.outgoing h4 {
+  color: #ff9966;
+}
+
+.connections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.connection-item {
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.5rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  border-left: 3px solid #ff6600;
+}
+
+.connections-section.incoming .connection-item {
+  border-left-color: #66ff66;
+}
+
+.connections-section.outgoing .connection-item {
+  border-left-color: #ff9966;
+}
+
+.connection-flow {
+  color: #fff;
+  font-weight: bold;
+}
+
+.connection-node {
+  color: #aaa;
+  font-size: 0.8rem;
+}
+
+.connection-arrow {
+  color: #666;
+  font-weight: bold;
+}
+
+.connection-target {
+  color: #fff;
+  font-weight: bold;
+}

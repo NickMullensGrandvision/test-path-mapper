@@ -1,0 +1,162 @@
+.path-tracker {
+  height: 100%;
+  overflow-y: auto;
+  padding: 2rem;
+  background: #1a1a1a;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #666;
+}
+
+.empty-state h2 {
+  margin-bottom: 0.5rem;
+}
+
+.tracker-header {
+  margin-bottom: 2rem;
+}
+
+.tracker-header h2 {
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.paths-list {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+}
+
+.path-card {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 1.5rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.path-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.path-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.path-card-header h3 {
+  color: #fff;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.path-badges {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.connection-badge {
+  background: #ff6600;
+  color: #fff;
+  padding: 0.3rem 0.6rem;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  border: 2px solid #ff8833;
+  box-shadow: 0 2px 4px rgba(255, 102, 0, 0.3);
+}
+
+.path-date {
+  color: #999;
+  font-size: 0.85rem;
+}
+
+.path-steps {
+  margin-bottom: 1rem;
+}
+
+.steps-count {
+  color: #999;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+.steps-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.step-badge {
+  font-size: 1rem;
+}
+
+.step-label {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.step-arrow {
+  color: #666;
+  margin: 0 0.25rem;
+}
+
+.path-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #3a3a3a;
+}
+
+.path-actions button {
+  flex: 1;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: opacity 0.2s;
+}
+
+.path-actions button:hover {
+  opacity: 0.8;
+}
+
+.btn-execute {
+  background: #00cc66;
+  color: #fff;
+}
+
+.btn-view {
+  background: #6c757d;
+  color: #fff;
+}
+
+.btn-edit {
+  background: #0066cc;
+  color: #fff;
+}
+
+.btn-delete {
+  background: #cc3300;
+  color: #fff;
+}

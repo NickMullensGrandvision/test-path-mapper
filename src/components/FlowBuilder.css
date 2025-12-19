@@ -1,0 +1,572 @@
+.flow-builder {
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  background: #1a1a1a;
+}
+
+.react-flow__edge-text {
+  font-size: 12px;
+  fill: #fff;
+  font-weight: 600;
+}
+
+.react-flow__edge-textbg {
+  fill: rgba(0, 0, 0, 0.9);
+}
+
+.react-flow__edge.dead-end-edge .react-flow__edge-path {
+  stroke: #ff0000 !important;
+  stroke-width: 3 !important;
+  animation: dash-red 1s linear infinite;
+}
+
+@keyframes dash-red {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.flow-sidebar {
+  width: 200px;
+  background: #2a2a2a;
+  border-right: 1px solid #3a3a3a;
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar-section h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.8rem;
+  color: #999;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.sidebar-section .btn-add,
+.sidebar-section .btn-utility,
+.sidebar-section .btn-import,
+.sidebar-section .btn-template,
+.sidebar-section .btn-delete-selected {
+  width: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  background: #3a3a3a;
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sidebar-section .btn-add:hover,
+.sidebar-section .btn-utility:hover,
+.sidebar-section .btn-import:hover,
+.sidebar-section .btn-template:hover {
+  background: #4a4a4a;
+}
+
+.sidebar-section .btn-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sidebar-section .btn-delete-selected {
+  background: #cc3300;
+}
+
+.sidebar-section .btn-delete-selected:hover {
+  background: #ff4400;
+}
+
+.page-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.template-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: #2a2a2a;
+  border-radius: 4px;
+}
+
+.template-select select {
+  padding: 0.5rem;
+  background: #3a3a3a;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.template-select select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.template-select .btn-small {
+  padding: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.selection-count {
+  font-size: 0.85rem;
+  color: #999;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.edge-type-select {
+  width: 100%;
+  padding: 0.75rem;
+  background: #3a3a3a;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.edge-type-select:hover {
+  background: #4a4a4a;
+}
+
+.auto-layout-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.auto-layout-toggle input[type="checkbox"] {
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+}
+
+.auto-layout-toggle span {
+  font-size: 0.9rem;
+  color: #fff;
+}
+
+.auto-layout-toggle:hover span {
+  color: #0099ff;
+}
+
+.flow-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.flow-controls {
+  padding: 1rem;
+  background: #2a2a2a;
+  border-bottom: 1px solid #3a3a3a;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.edit-mode-banner {
+  background: #cc9900;
+  color: #000;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.view-mode-banner {
+  background: #0066cc;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.incomplete-connections-banner {
+  background: #ff9800;
+  color: #000;
+  padding: 1rem;
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+  font-weight: bold;
+}
+
+.incomplete-list {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.incomplete-item {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0.5rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.btn-select-entry {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+.btn-select-entry:hover {
+  background: #45a049;
+}
+
+.btn-edit {
+  background: #fff;
+  color: #0066cc;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.btn-edit:hover {
+  background: #e6e6e6;
+}
+
+.btn-cancel-edit {
+  background: #000;
+  color: #fff;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-cancel-edit:hover {
+  background: #333;
+}
+
+.flow-controls > .control-group:first-of-type,
+.flow-controls > .control-group:last-of-type {
+  display: flex;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.path-name-input {
+  padding: 0.5rem;
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  color: #fff;
+  border-radius: 4px;
+  min-width: 200px;
+}
+
+.path-description-input {
+  padding: 0.5rem;
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  color: #fff;
+  border-radius: 4px;
+  min-width: 300px;
+  font-style: italic;
+}
+
+.input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-save {
+  padding: 0.5rem 1rem;
+  background: #0066cc;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.btn-save:hover {
+  background: #0052a3;
+}
+
+.btn-clear {
+  padding: 0.5rem 1rem;
+  background: #cc3300;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-clear:hover {
+  background: #a32800;
+}
+
+.btn-new {
+  padding: 0.5rem 1rem;
+  background: #00cc66;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.btn-new:hover {
+  background: #00a352;
+}
+
+.btn-add {
+  padding: 0.5rem 1rem;
+  background: #3a3a3a;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-add:hover {
+  background: #4a4a4a;
+}
+
+.btn-start {
+  background: #00cc00;
+  color: #fff;
+  font-weight: bold;
+}
+
+.btn-start:hover {
+  background: #00ff00;
+  color: #000;
+}
+
+.btn-subflow {
+  background: #00cccc;
+  color: #000;
+  font-weight: bold;
+}
+
+.btn-subflow:hover {
+  background: #00aaaa;
+}
+
+.btn-flow-transition {
+  background: #ff6600;
+  color: #fff;
+  font-weight: bold;
+}
+
+.btn-flow-transition:hover {
+  background: #dd5500;
+}
+
+.btn-layout {
+  padding: 0.5rem 1rem;
+  background: #6600cc;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-layout:hover {
+  background: #8800ff;
+}
+
+.btn-duplicate {
+  padding: 0.5rem 1rem;
+  background: #0099cc;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-duplicate:hover {
+  background: #00bbff;
+}
+
+.btn-delete-selected {
+  padding: 0.5rem 1rem;
+  background: #cc3300;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-delete-selected:hover {
+  background: #ff4400;
+}
+
+.selection-hint {
+  color: #00cccc;
+  font-size: 0.85rem;
+  font-style: italic;
+  margin-left: 0.5rem;
+}
+
+.shortcut-hint {
+  color: #999;
+  font-size: 0.8rem;
+  font-style: italic;
+  margin-left: 0.5rem;
+}
+
+.btn-import {
+  padding: 0.5rem 1rem;
+  background: #00aa66;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  display: inline-block;
+}
+
+.btn-import:hover {
+  background: #00cc77;
+}
+
+.btn-template {
+  padding: 0.5rem 1rem;
+  background: #6600aa;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-template:hover {
+  background: #8800cc;
+}
+
+.no-flows-hint {
+  color: #cc9900;
+  font-size: 0.85rem;
+  font-style: italic;
+  margin-left: 1rem;
+}
+
+.react-flow__edge-text {
+  font-size: 12px;
+  fill: #fff;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.react-flow__edge-textbg {
+  fill: rgba(0, 0, 0, 0.9);
+}
+
+.flow-canvas {
+  flex: 1;
+  background: #1a1a1a;
+}
+
+/* React Flow theme overrides */
+.react-flow__node {
+  background: #2a2a2a;
+  border: 2px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 10px;
+  color: #fff;
+}
+
+.react-flow__node.selected {
+  border-color: #0066cc;
+}
+
+.react-flow__edge-path {
+  stroke: #0099ff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(0, 153, 255, 0.4));
+}
+
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 5;
+  animation: dashdraw 0.5s linear infinite;
+}
+
+@keyframes dashdraw {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #00ff88;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6));
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #ffcc00;
+  stroke-width: 4;
+}
+
+/* Make connection handles more visible */
+.react-flow__handle {
+  width: 16px;
+  height: 16px;
+  background: #0099ff;
+  border: 3px solid #fff;
+  cursor: crosshair;
+  z-index: 10;
+}
+
+.react-flow__handle-left,
+.react-flow__handle-right {
+  width: 14px;
+  height: 14px;
+}
+
+.react-flow__handle:hover {
+  background: #00ff88;
+  transform: scale(1.5);
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+}
+
+.react-flow__handle.connectable {
+  cursor: crosshair;
+.react-flow__handle.connecting {
+  background: #ffcc00;
+}

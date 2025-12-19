@@ -1,0 +1,152 @@
+.flow-library {
+  height: 100%;
+  overflow-y: auto;
+  padding: 2rem;
+  background: #1a1a1a;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #666;
+  text-align: center;
+}
+
+.empty-state h2 {
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  margin: 0.5rem 0;
+  max-width: 500px;
+}
+
+.library-header {
+  margin-bottom: 2rem;
+}
+
+.library-header h2 {
+  color: #fff;
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.library-header p {
+  color: #999;
+  margin: 0;
+}
+
+.flows-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+}
+
+.flow-card {
+  background: #2a2a2a;
+  border: 2px solid #00cccc;
+  border-radius: 8px;
+  padding: 1.5rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.flow-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 204, 204, 0.3);
+}
+
+.flow-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.flow-card-header h3 {
+  color: #fff;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.flow-date {
+  color: #999;
+  font-size: 0.85rem;
+}
+
+.flow-description {
+  color: #ccc;
+  font-style: italic;
+  margin: 0 0 1rem 0;
+  font-size: 0.9rem;
+}
+
+.flow-stats {
+  color: #999;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  min-height: 40px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.step-badge {
+  font-size: 1rem;
+}
+
+.step-label {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.step-arrow {
+  color: #666;
+  margin: 0 0.25rem;
+}
+
+.flow-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #3a3a3a;
+}
+
+.flow-actions button {
+  flex: 1;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: opacity 0.2s;
+}
+
+.flow-actions button:hover {
+  opacity: 0.8;
+}
+
+.btn-edit {
+  background: #0066cc;
+  color: #fff;
+}
+
+.btn-delete {
+  background: #cc3300;
+  color: #fff;
+}

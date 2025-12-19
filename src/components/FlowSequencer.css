@@ -1,0 +1,399 @@
+.flow-sequencer {
+  padding: 2rem;
+  background: #1a1a1a;
+  min-height: 100vh;
+  overflow-y: auto;
+}
+
+.flow-sequencer h2 {
+  color: #fff;
+  margin-bottom: 1rem;
+}
+
+.flow-sequencer h3 {
+  color: #fff;
+  margin-bottom: 1.5rem;
+  font-size: 1.3rem;
+}
+
+.flow-sequencer h4 {
+  color: #ccc;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.sequencer-info {
+  background: #2a2a2a;
+  border-left: 4px solid #00cc66;
+  border-radius: 8px;
+  padding: 1rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.sequencer-info p {
+  color: #ccc;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.sequencer-builder {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.builder-inputs {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.sequence-name-input,
+.sequence-description-input {
+  padding: 0.75rem;
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.sequence-name-input {
+  flex: 1;
+}
+
+.sequence-description-input {
+  flex: 2;
+  font-style: italic;
+}
+
+.builder-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.available-flows,
+.sequence-preview {
+  background: #1a1a1a;
+  border-radius: 8px;
+  padding: 1.5rem;
+  min-height: 400px;
+}
+
+.flows-list,
+.selected-flows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.flow-item {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: border-color 0.2s;
+}
+
+.flow-item:hover {
+  border-color: #00cc66;
+}
+
+.flow-info {
+  flex: 1;
+}
+
+.flow-name {
+  color: #fff;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.flow-meta {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.btn-add-flow {
+  background: #00cc66;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+
+.btn-add-flow:hover {
+  background: #00aa52;
+}
+
+.empty-sequence {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  color: #666;
+  font-style: italic;
+}
+
+.sequence-flow-item {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-left: 4px solid #0066cc;
+  border-radius: 6px;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+}
+
+.flow-order {
+  background: #0066cc;
+  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.flow-details {
+  flex: 1;
+}
+
+.flow-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-move,
+.btn-remove {
+  background: #3a3a3a;
+  border: none;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+
+.btn-move:hover:not(:disabled) {
+  background: #4a4a4a;
+}
+
+.btn-move:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-remove {
+  background: #cc3300;
+}
+
+.btn-remove:hover {
+  background: #ff4400;
+}
+
+.flow-connector {
+  position: absolute;
+  bottom: -1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  color: #0066cc;
+}
+
+.sequence-summary {
+  background: #2a2a2a;
+  border: 1px solid #00cc66;
+  border-radius: 6px;
+  padding: 1rem;
+  text-align: center;
+  color: #00cc66;
+  font-weight: bold;
+  margin-top: 1rem;
+}
+
+.builder-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.btn-save-sequence,
+.btn-clear {
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+
+.btn-save-sequence {
+  background: #0066cc;
+  color: #fff;
+}
+
+.btn-save-sequence:hover {
+  background: #0052a3;
+}
+
+.btn-clear {
+  background: #666;
+  color: #fff;
+}
+
+.btn-clear:hover {
+  background: #777;
+}
+
+.saved-sequences {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 2rem;
+}
+
+.sequences-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1.5rem;
+}
+
+.sequence-card {
+  background: #1a1a1a;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  padding: 1.5rem;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.sequence-card:hover {
+  transform: translateY(-2px);
+  border-color: #00cc66;
+}
+
+.sequence-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.sequence-header h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.sequence-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-execute-seq,
+.btn-delete-seq {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  padding: 0.25rem;
+  transition: transform 0.2s;
+}
+
+.btn-execute-seq:hover,
+.btn-delete-seq:hover {
+  transform: scale(1.2);
+}
+
+.sequence-description {
+  color: #999;
+  font-size: 0.9rem;
+  margin: 0 0 1rem 0;
+  font-style: italic;
+}
+
+.sequence-info {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.info-badge {
+  background: #3a3a3a;
+  color: #00cc66;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.info-date {
+  color: #666;
+  font-size: 0.85rem;
+  margin-left: auto;
+}
+
+.sequence-flows-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.preview-flow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #2a2a2a;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border-left: 3px solid #0066cc;
+}
+
+.preview-number {
+  background: #0066cc;
+  color: #fff;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.preview-name {
+  color: #ccc;
+  font-size: 0.9rem;
+}
+
+.preview-arrow {
+  color: #0066cc;
+  font-weight: bold;
+}
+
+.empty-message {
+  text-align: center;
+  color: #666;
+  padding: 2rem;
+  font-style: italic;
+}

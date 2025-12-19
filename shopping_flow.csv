@@ -1,0 +1,26 @@
+Omschrijving,Type,Eindpunt Type,Beschrijving
+User Action: Select Item from Cart,Start,,Gebruiker selecteert item uit winkelwagen
+Validate Cart,Page,,Frontend valideert winkelwagen
+ValidateCart API Call,Action,,Roep ValidateCart service aan
+ValidateCart,Page,,Validatie service controleert cart
+Set Up,,Decision,Is artikel op voorraad?
+No to Download Page,Page,,Doorsturen naar download pagina
+Provide Cart Details,Page,,Toon cart details
+Login,Page,,Login pagina frontend
+Login,Page,,Login in Validation Service
+User Login or Registered to Server,Action,,Gebruiker logt in of registreert
+Get Customer Login,Action,,Haal klant login gegevens op
+Get Message of Login,Action,,Verkrijg login bericht
+Get Message of Login,Page,,Toon login bericht
+Get Message get Canceled,Action,,Annulering bericht ontvangen
+workflowStatus.CANCELLED,Page,,Status: geannuleerd
+Delivery workflowStatus,Action,,Leveringsstatus workflow
+workflowStatus.FULFILLED,Page,,Status: afgerond
+Init Payment,Action,,Initieer betaling
+Get Delivery Address,Action,,Haal bezorgadres op
+Add Delivery Address,Page,,Voeg bezorgadres toe
+PMT.UI,Endpoint,success,Betaal interface endpoint
+User Action: Hit No Option,Start,,Gebruiker kiest "Nee" optie
+Preference Page,Page,,Voorkeuren pagina
+OtherPreference Method,Page,,Alternatieve voorkeursmethode
+DeliverPreferred Method,Endpoint,success,Gewenste levermethode
