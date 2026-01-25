@@ -140,38 +140,23 @@ function App() {
       const updatedTemplates = [...nodeTemplates, ...newTemplates]
       setNodeTemplates(updatedTemplates)
       localStorage.setItem('nodeTemplates', JSON.stringify(updatedTemplates))
-      console.log(`✅ ${newTemplates.length} bestaande pagina's toegevoegd aan bibliotheek`)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [testPaths.length]) // Run when number of testPaths changes
 
   const addTestPath = (path: TestPath) => {
-    console.log('addTestPath called with:', path)
-    console.log('Existing paths:', testPaths)
-    console.log('Looking for ID:', path.id)
-    
     let newPaths
     const existingIndex = testPaths.findIndex(p => p.id === path.id)
-    console.log('Existing index:', existingIndex)
     
     if (existingIndex !== -1) {
-      // Update existing
-      console.log('UPDATING existing path')
       newPaths = testPaths.map(p => p.id === path.id ? path : p)
     } else {
-      // Add new
-      console.log('ADDING new path')
       newPaths = [...testPaths, path]
     }
     
-    console.log('New paths array:', newPaths)
     setTestPaths(newPaths)
     localStorage.setItem('testPaths', JSON.stringify(newPaths))
     setEditingFlow(null)
-    console.log('Path saved:', path)
-    console.log('isSubFlow:', path.isSubFlow)
-    console.log('Total paths:', newPaths.length)
-    console.log('Library flows:', newPaths.filter(p => p.isSubFlow).length)
   }
 
   const deleteTestPath = (id: string) => {
@@ -227,18 +212,13 @@ function App() {
     if (targetFlow) {
       // Als we een bron hebben, registreer de koppeling
       if (sourceFlowId && sourceNodeId) {
-        console.log('🔗 Koppeling maken:', { sourceFlowId, sourceNodeId, targetFlowId: flowId })
-        
-        // Voeg koppeling toe aan de bron flow
         const updatedPaths = testPaths.map(path => {
           if (path.id === sourceFlowId) {
-            // Check of deze koppeling al bestaat
             const existingConnection = (path.connections || []).find(
               conn => conn.sourceNodeId === sourceNodeId && conn.targetFlowId === flowId
             )
             
             if (existingConnection) {
-              console.log('ℹ️ Koppeling bestaat al, niet opnieuw toevoegen')
               return path
             }
             
@@ -251,7 +231,6 @@ function App() {
             }
             
             const newConnections = [...(path.connections || []), connection]
-            console.log('✅ Koppeling toegevoegd aan flow:', path.name, 'Totaal:', newConnections.length)
             return {
               ...path,
               connections: newConnections
@@ -281,7 +260,6 @@ function App() {
     
     setTestPaths(updatedPaths)
     localStorage.setItem('testPaths', JSON.stringify(updatedPaths))
-    console.log('✅ Connection updated:', connectionId, '→ targetNodeId:', targetNodeId)
   }
 
   return (

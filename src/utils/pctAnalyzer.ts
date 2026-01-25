@@ -25,9 +25,6 @@ export interface PCTAnalysis {
 export function analyzePCT(testPath: TestPath): PCTAnalysis {
   const { steps, edges = [] } = testPath
   
-  console.log('PCT Analysis - Steps:', steps.length, 'Edges:', edges.length)
-  console.log('Edges:', edges)
-  
   // Build adjacency list
   const graph = new Map<string, string[]>()
   steps.forEach(step => graph.set(step.id, []))
@@ -38,24 +35,16 @@ export function analyzePCT(testPath: TestPath): PCTAnalysis {
     graph.set(edge.source, targets)
   })
   
-  console.log('Graph built:', Array.from(graph.entries()))
-  
   // Find all paths from start to endpoints
   const startNodes = steps.filter(s => s.type === 'start')
   const endpointNodes = steps.filter(s => s.type === 'endpoint')
-  
-  console.log('Start nodes:', startNodes.length, 'Endpoint nodes:', endpointNodes.length)
-  console.log('Start node IDs:', startNodes.map(n => ({ id: n.id, label: n.label })))
-  console.log('Endpoint node IDs:', endpointNodes.map(n => ({ id: n.id, label: n.label })))
   
   const allPaths: TestPath_PCT[] = []
   let pathCounter = 1
   
   startNodes.forEach(startNode => {
     endpointNodes.forEach(endNode => {
-      console.log(`Finding paths from ${startNode.label} (${startNode.id}) to ${endNode.label} (${endNode.id})`)
       const paths = findAllPaths(startNode.id, endNode.id, graph, steps)
-      console.log(`Found ${paths.length} paths`)
       paths.forEach(path => {
         // Check for duplicate paths
         const pathKey = path.join('->')
@@ -72,10 +61,8 @@ export function analyzePCT(testPath: TestPath): PCTAnalysis {
       })
     })
     
-    // ALSO find incomplete paths (paths that end in dead-ends)
-    console.log('Finding incomplete paths from', startNode.label)
+    // Also find incomplete paths (paths that end in dead-ends)
     const incompletePaths = findIncompletePaths(startNode.id, graph, steps, endpointNodes)
-    console.log(`Found ${incompletePaths.length} incomplete paths`)
     incompletePaths.forEach(path => {
       const pathKey = path.join('->')
       const isDuplicate = allPaths.some(p => p.steps.join('->') === pathKey)

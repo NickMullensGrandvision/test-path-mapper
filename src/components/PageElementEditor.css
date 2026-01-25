@@ -163,21 +163,21 @@
 }
 
 .required-badge {
-  background: #f44336;
+  background: #d32f2f;
   color: white;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .conditional-badge {
-  background: #ff9800;
+  background: #e65100;
   color: white;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .element-details {
@@ -192,8 +192,9 @@
 }
 
 .element-row .label {
-  color: #666;
+  color: #555;
   min-width: 70px;
+  font-weight: 500;
 }
 
 .element-row code {
@@ -395,37 +396,46 @@
 .btn-delete-small {
   flex: 1;
   padding: 6px 12px;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.85rem;
+  font-weight: 600;
   transition: all 0.2s;
 }
 
 .btn-edit-small {
-  background: #4a90e2;
+  background: #1976d2;
   color: white;
 }
 
 .btn-edit-small:hover {
-  background: #357abd;
+  background: #1565c0;
+}
+
+.btn-edit-small:focus-visible {
+  border-color: #0d47a1;
 }
 
 .btn-delete-small {
-  background: #dc3545;
+  background: #d32f2f;
   color: white;
 }
 
 .btn-delete-small:hover {
-  background: #c82333;
+  background: #c62828;
+}
+
+.btn-delete-small:focus-visible {
+  border-color: #b71c1c;
 }
 
 .btn-add-element {
   width: 100%;
   padding: 16px;
-  background: #28a745;
+  background: #2e7d32;
   color: white;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
@@ -434,7 +444,12 @@
 }
 
 .btn-add-element:hover {
-  background: #218838;
+  background: #1b5e20;
+}
+
+.btn-add-element:focus-visible {
+  border-color: #1b5e20;
+  outline: 3px solid rgba(46, 125, 50, 0.5);
 }
 
 .element-form {
@@ -501,7 +516,7 @@
   flex: 1;
   min-width: 140px;
   padding: 12px;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 6px;
   font-size: 1rem;
   font-weight: 600;
@@ -510,30 +525,42 @@
 }
 
 .btn-save {
-  background: #28a745;
+  background: #2e7d32;
   color: white;
 }
 
 .btn-save:hover {
-  background: #218838;
+  background: #1b5e20;
+}
+
+.btn-save:focus-visible {
+  border-color: #1b5e20;
 }
 
 .btn-save-next {
-  background: #17a2b8;
+  background: #0277bd;
   color: white;
 }
 
 .btn-save-next:hover {
-  background: #138496;
+  background: #01579b;
+}
+
+.btn-save-next:focus-visible {
+  border-color: #01579b;
 }
 
 .btn-cancel {
-  background: #6c757d;
+  background: #546e7a;
   color: white;
 }
 
 .btn-cancel:hover {
-  background: #5a6268;
+  background: #455a64;
+}
+
+.btn-cancel:focus-visible {
+  border-color: #37474f;
 }
 
 .modal-footer {
@@ -547,7 +574,7 @@
 .btn-primary,
 .btn-secondary {
   padding: 12px 24px;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 6px;
   font-size: 1rem;
   font-weight: 600;
@@ -556,27 +583,35 @@
 }
 
 .btn-primary {
-  background: #4a90e2;
+  background: #1976d2;
   color: white;
 }
 
 .btn-primary:hover {
-  background: #357abd;
+  background: #1565c0;
+}
+
+.btn-primary:focus-visible {
+  border-color: #0d47a1;
 }
 
 .btn-secondary {
   background: #e0e0e0;
-  color: #333;
+  color: #1a1a1a;
 }
 
 .btn-secondary:hover {
-  background: #d0d0d0;
+  background: #bdbdbd;
+}
+
+.btn-secondary:focus-visible {
+  border-color: #757575;
 }
 
 .empty-state {
   text-align: center;
   padding: 40px 20px;
-  color: #666;
+  color: #555;
 }
 
 .empty-state p {

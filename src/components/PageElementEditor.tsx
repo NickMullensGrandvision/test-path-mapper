@@ -12,8 +12,19 @@ export interface PageElement {
   name: string
   type: 'input' | 'checkbox' | 'radio' | 'dropdown' | 'upload' | 'button' | 'link' | 'textarea' | 'datepicker' | 'search' | 'slider' | 'toggle'
   selector: string
+  xpath?: string                    // Fallback selector van extension
   action?: 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'hover' | 'upload'
   testValue?: string
+  placeholder?: string              // Placeholder text van input velden
+  options?: string[]                // Dropdown/radio opties
+  validation?: {                    // HTML5 validatie attributen
+    required?: boolean
+    pattern?: string
+    minLength?: number
+    maxLength?: number
+    min?: number
+    max?: number
+  }
   requirementType?: 'required' | 'conditional' | 'optional'
   errorScenarios?: ErrorScenario[]
   successBehavior?: string
@@ -108,13 +119,18 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       return
     }
 
+    let updatedElements: PageElement[]
     if (isAdding) {
-      setLocalElements([...localElements, editingElement])
+      updatedElements = [...localElements, editingElement]
     } else {
-      setLocalElements(localElements.map(el => 
+      updatedElements = localElements.map(el => 
         el.id === editingElement.id ? editingElement : el
-      ))
+      )
     }
+    
+    setLocalElements(updatedElements)
+    // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+    onSave(updatedElements, localPageUrl, localPageNotes)
     
     setEditingElement(null)
     setIsAdding(false)
@@ -128,13 +144,18 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       return
     }
 
+    let updatedElements: PageElement[]
     if (isAdding) {
-      setLocalElements([...localElements, editingElement])
+      updatedElements = [...localElements, editingElement]
     } else {
-      setLocalElements(localElements.map(el => 
+      updatedElements = localElements.map(el => 
         el.id === editingElement.id ? editingElement : el
-      ))
+      )
     }
+    
+    setLocalElements(updatedElements)
+    // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+    onSave(updatedElements, localPageUrl, localPageNotes)
     
     // Create a new element for next entry
     const newElement: PageElement = {
@@ -154,7 +175,10 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
 
   const handleDeleteElement = (id: string) => {
     if (confirm('Element verwijderen?')) {
-      setLocalElements(localElements.filter(el => el.id !== id))
+      const updatedElements = localElements.filter(el => el.id !== id)
+      setLocalElements(updatedElements)
+      // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+      onSave(updatedElements, localPageUrl, localPageNotes)
     }
   }
 
@@ -224,6 +248,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                       type="text"
                       value={localPageUrl}
                       onChange={(e) => setLocalPageUrl(e.target.value)}
+                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes)}
                       placeholder="Bijv: /login, https://app.example.com/dashboard"
                       className="page-detail-input"
                     />
@@ -233,6 +258,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                     <textarea
                       value={localPageNotes}
                       onChange={(e) => setLocalPageNotes(e.target.value)}
+                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes)}
                       placeholder="Extra informatie over deze pagina..."
                       rows={2}
                       className="page-detail-textarea"

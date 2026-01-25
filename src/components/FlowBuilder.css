@@ -2,21 +2,21 @@
   height: 100%;
   display: flex;
   flex-direction: row;
-  background: #1a1a1a;
+  background: var(--bg-primary, #ffffff);
 }
 
 .react-flow__edge-text {
   font-size: 12px;
-  fill: #fff;
+  fill: var(--text-primary, #1a1a1a);
   font-weight: 600;
 }
 
 .react-flow__edge-textbg {
-  fill: rgba(0, 0, 0, 0.9);
+  fill: rgba(255, 255, 255, 0.9);
 }
 
 .react-flow__edge.dead-end-edge .react-flow__edge-path {
-  stroke: #ff0000 !important;
+  stroke: var(--color-danger, #c62828) !important;
   stroke-width: 3 !important;
   animation: dash-red 1s linear infinite;
 }
@@ -28,28 +28,29 @@
 }
 
 .flow-sidebar {
-  width: 200px;
-  background: #2a2a2a;
-  border-right: 1px solid #3a3a3a;
-  padding: 1rem;
+  width: 145px;
+  background: #fafafa;
+  border-right: 1px solid #ccc;
+  padding: 0.5rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 0.6rem;
 }
 
 .sidebar-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 3px;
 }
 
 .sidebar-section h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 0.8rem;
-  color: #999;
+  margin: 0 0 4px 0;
+  font-size: 0.7rem;
+  color: #222;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 
 .sidebar-section .btn-add,
@@ -58,21 +59,32 @@
 .sidebar-section .btn-template,
 .sidebar-section .btn-delete-selected {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.3rem 0.4rem;
   text-align: left;
-  background: #3a3a3a;
-  border: none;
-  border-radius: 4px;
-  color: #fff;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  color: #111;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.15s;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .sidebar-section .btn-add:hover,
 .sidebar-section .btn-utility:hover,
 .sidebar-section .btn-import:hover,
 .sidebar-section .btn-template:hover {
-  background: #4a4a4a;
+  background: #f5f5f5;
+  border-color: #999;
+}
+
+.sidebar-section .btn-add:focus-visible,
+.sidebar-section .btn-utility:focus-visible,
+.sidebar-section .btn-import:focus-visible,
+.sidebar-section .btn-template:focus-visible {
+  border-color: var(--color-primary, #0066cc);
 }
 
 .sidebar-section .btn-add:disabled {
@@ -81,11 +93,12 @@
 }
 
 .sidebar-section .btn-delete-selected {
-  background: #cc3300;
+  background: var(--color-danger, #c62828);
+  color: var(--text-on-dark, #ffffff);
 }
 
 .sidebar-section .btn-delete-selected:hover {
-  background: #ff4400;
+  background: var(--color-danger-hover, #b71c1c);
 }
 
 .page-controls {
@@ -99,16 +112,16 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.5rem;
-  background: #2a2a2a;
+  background: var(--bg-tertiary, #e8e8e8);
   border-radius: 4px;
 }
 
 .template-select select {
   padding: 0.5rem;
-  background: #3a3a3a;
-  border: 1px solid #4a4a4a;
+  background: var(--bg-primary, #ffffff);
+  border: 1px solid var(--border-default, #cccccc);
   border-radius: 4px;
-  color: #fff;
+  color: var(--text-primary, #1a1a1a);
   cursor: pointer;
 }
 
@@ -123,26 +136,25 @@
 }
 
 .selection-count {
-  font-size: 0.85rem;
-  color: #999;
-  padding: 0.5rem;
+  font-size: 0.65rem;
+  color: #888;
+  padding: 0.15rem;
   text-align: center;
 }
 
 .edge-type-select {
   width: 100%;
-  padding: 0.75rem;
-  background: #3a3a3a;
-  border: 1px solid #4a4a4a;
+  padding: 0.5rem;
+  background: var(--bg-primary, #ffffff);
+  border: 1px solid var(--border-default, #cccccc);
   border-radius: 4px;
-  color: #fff;
+  color: var(--text-primary, #1a1a1a);
   cursor: pointer;
-  font-size: 0.9rem;
-  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
 }
 
 .edge-type-select:hover {
-  background: #4a4a4a;
+  border-color: var(--color-primary, #0066cc);
 }
 
 .auto-layout-toggle {
@@ -161,12 +173,12 @@
 }
 
 .auto-layout-toggle span {
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: 0.85rem;
+  color: var(--text-primary, #1a1a1a);
 }
 
 .auto-layout-toggle:hover span {
-  color: #0099ff;
+  color: var(--color-primary, #0066cc);
 }
 
 .flow-main {
@@ -177,70 +189,76 @@
 }
 
 .flow-controls {
-  padding: 1rem;
-  background: #2a2a2a;
-  border-bottom: 1px solid #3a3a3a;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-secondary, #f5f5f5);
+  border-bottom: 1px solid var(--border-default, #cccccc);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.4rem;
 }
 
 .edit-mode-banner {
-  background: #cc9900;
-  color: #000;
-  padding: 0.75rem 1rem;
-  border-radius: 4px;
-  font-weight: bold;
+  background: var(--color-warning-bg, #fff3e0);
+  color: #5d4037;
+  padding: 0.35rem 0.6rem;
+  border-radius: 3px;
+  font-weight: 500;
+  font-size: 0.75rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  border: 1px solid var(--color-warning, #e65100);
 }
 
 .view-mode-banner {
-  background: #0066cc;
-  color: #fff;
-  padding: 0.75rem 1rem;
-  border-radius: 4px;
-  font-weight: bold;
+  background: var(--color-primary, #0066cc);
+  color: #ffffff;
+  padding: 0.35rem 0.6rem;
+  border-radius: 3px;
+  font-weight: 500;
+  font-size: 0.75rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
 .incomplete-connections-banner {
-  background: #ff9800;
-  color: #000;
-  padding: 1rem;
+  background: var(--color-warning-bg, #fff3e0);
+  color: var(--text-on-warning, #1a1a1a);
+  padding: 0.75rem;
   border-radius: 4px;
   margin-bottom: 0.5rem;
-  font-weight: bold;
+  font-weight: 600;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-warning, #e65100);
 }
 
 .incomplete-list {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .incomplete-item {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.5);
+  padding: 0.4rem;
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font-size: 0.8rem;
 }
 
 .btn-select-entry {
   background: #4CAF50;
   color: white;
   border: none;
-  padding: 0.4rem 0.8rem;
+  padding: 0.3rem 0.6rem;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: bold;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .btn-select-entry:hover {
@@ -248,32 +266,32 @@
 }
 
 .btn-edit {
-  background: #fff;
+  background: #ffffff;
   color: #0066cc;
-  border: none;
-  padding: 0.4rem 0.8rem;
-  border-radius: 4px;
+  border: 1px solid #0066cc;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: bold;
+  font-size: 0.7rem;
+  font-weight: 500;
 }
 
 .btn-edit:hover {
-  background: #e6e6e6;
+  background: #e3f2fd;
 }
 
 .btn-cancel-edit {
-  background: #000;
+  background: #666;
   color: #fff;
   border: none;
-  padding: 0.4rem 0.8rem;
-  border-radius: 4px;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.7rem;
 }
 
 .btn-cancel-edit:hover {
-  background: #333;
+  background: #555;
 }
 
 .flow-controls > .control-group:first-of-type,
@@ -284,25 +302,60 @@
 .control-group {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
+.input-group {
+  display: flex;
+  gap: 0.4rem;
+  flex: 1;
+  max-width: 400px;
+}
+
+.input-group input {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-default, #cccccc);
+  border-radius: 3px;
+  font-size: 0.8rem;
+  background: var(--bg-primary, #ffffff);
+  color: var(--text-primary, #1a1a1a);
+}
+
+.input-group input:first-child {
+  width: 140px;
+  flex: 0 0 140px;
+}
+
+.input-group input:last-child {
+  flex: 1;
+  min-width: 100px;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: var(--color-primary, #0066cc);
+}
+
+.input-group input::placeholder {
+  color: #999;
+  font-size: 0.75rem;
+}
 .path-name-input {
   padding: 0.5rem;
-  background: #1a1a1a;
-  border: 1px solid #3a3a3a;
-  color: #fff;
+  background: var(--bg-primary, #ffffff);
+  border: 1px solid var(--border-default, #cccccc);
+  color: var(--text-primary, #1a1a1a);
   border-radius: 4px;
-  min-width: 200px;
+  min-width: 180px;
 }
 
 .path-description-input {
   padding: 0.5rem;
-  background: #1a1a1a;
-  border: 1px solid #3a3a3a;
-  color: #fff;
+  background: var(--bg-primary, #ffffff);
+  border: 1px solid var(--border-default, #cccccc);
+  color: var(--text-primary, #1a1a1a);
   border-radius: 4px;
-  min-width: 300px;
+  min-width: 200px;
   font-style: italic;
 }
 
@@ -312,173 +365,193 @@
 }
 
 .btn-save {
-  padding: 0.5rem 1rem;
-  background: #0066cc;
-  color: #fff;
+  padding: 0.3rem 0.6rem;
+  background: var(--color-success, #2e7d32);
+  color: #ffffff;
   border: none;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 500;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .btn-save:hover {
-  background: #0052a3;
+  background: #1b5e20;
+}
+
+.btn-save:focus-visible {
+  outline: 2px solid var(--color-primary, #0066cc);
+  outline-offset: 1px;
 }
 
 .btn-clear {
-  padding: 0.5rem 1rem;
-  background: #cc3300;
-  color: #fff;
+  padding: 0.3rem 0.6rem;
+  background: var(--color-danger, #c62828);
+  color: #ffffff;
   border: none;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .btn-clear:hover {
-  background: #a32800;
+  background: #b71c1c;
 }
 
 .btn-new {
-  padding: 0.5rem 1rem;
-  background: #00cc66;
-  color: #fff;
+  padding: 0.3rem 0.6rem;
+  background: var(--color-primary, #0066cc);
+  color: #ffffff;
   border: none;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 500;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .btn-new:hover {
-  background: #00a352;
+  background: #0052a3;
 }
 
 .btn-add {
-  padding: 0.5rem 1rem;
-  background: #3a3a3a;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--bg-tertiary, #e8e8e8);
+  color: var(--text-primary, #1a1a1a);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 0.85rem;
 }
 
 .btn-add:hover {
-  background: #4a4a4a;
+  background: var(--bg-hover, #e0e0e0);
 }
 
 .btn-start {
-  background: #00cc00;
-  color: #fff;
-  font-weight: bold;
+  background: var(--node-start, #388e3c);
+  color: var(--text-on-dark, #ffffff);
+  font-weight: 600;
 }
 
 .btn-start:hover {
-  background: #00ff00;
-  color: #000;
+  background: #2e7d32;
+  color: var(--text-on-dark, #ffffff);
 }
 
 .btn-subflow {
-  background: #00cccc;
-  color: #000;
-  font-weight: bold;
+  background: var(--node-subflow, #00838f);
+  color: var(--text-on-dark, #ffffff);
+  font-weight: 600;
 }
 
 .btn-subflow:hover {
-  background: #00aaaa;
+  background: #006064;
 }
 
 .btn-flow-transition {
-  background: #ff6600;
-  color: #fff;
-  font-weight: bold;
+  background: var(--node-transition, #d84315);
+  color: var(--text-on-dark, #ffffff);
+  font-weight: 600;
 }
 
 .btn-flow-transition:hover {
-  background: #dd5500;
+  background: #bf360c;
 }
 
 .btn-layout {
-  padding: 0.5rem 1rem;
-  background: #6600cc;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--node-endpoint, #7b1fa2);
+  color: var(--text-on-dark, #ffffff);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 0.85rem;
 }
 
 .btn-layout:hover {
-  background: #8800ff;
+  background: #6a1b9a;
 }
 
 .btn-duplicate {
-  padding: 0.5rem 1rem;
-  background: #0099cc;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-info, #0277bd);
+  color: var(--text-on-dark, #ffffff);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 0.85rem;
 }
 
 .btn-duplicate:hover {
-  background: #00bbff;
+  background: var(--color-info-hover, #01579b);
 }
 
 .btn-delete-selected {
-  padding: 0.5rem 1rem;
-  background: #cc3300;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-danger, #c62828);
+  color: var(--text-on-dark, #ffffff);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 0.85rem;
 }
 
 .btn-delete-selected:hover {
-  background: #ff4400;
+  background: var(--color-danger-hover, #b71c1c);
 }
 
 .selection-hint {
-  color: #00cccc;
+  color: var(--color-info, #0277bd);
   font-size: 0.85rem;
   font-style: italic;
   margin-left: 0.5rem;
 }
 
 .shortcut-hint {
-  color: #999;
+  color: var(--text-secondary, #555555);
   font-size: 0.8rem;
   font-style: italic;
   margin-left: 0.5rem;
 }
 
 .btn-import {
-  padding: 0.5rem 1rem;
-  background: #00aa66;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-success, #2e7d32);
+  color: var(--text-on-dark, #ffffff);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 600;
+  font-size: 0.8rem;
   display: inline-block;
 }
 
 .btn-import:hover {
-  background: #00cc77;
+  background: var(--color-success-hover, #1b5e20);
 }
 
 .btn-template {
-  padding: 0.5rem 1rem;
-  background: #6600aa;
-  color: #fff;
-  border: none;
+  padding: 0.4rem 0.75rem;
+  background: var(--node-endpoint, #7b1fa2);
+  color: var(--text-on-dark, #ffffff);
+  border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
+  font-size: 0.8rem;
 }
 
 .btn-template:hover {
-  background: #8800cc;
+  background: #6a1b9a;
 }
 
 .no-flows-hint {
-  color: #cc9900;
+  color: var(--color-warning, #e65100);
   font-size: 0.85rem;
   font-style: italic;
   margin-left: 1rem;
@@ -486,39 +559,39 @@
 
 .react-flow__edge-text {
   font-size: 12px;
-  fill: #fff;
-  background: rgba(0, 0, 0, 0.8);
+  fill: var(--text-primary, #1a1a1a);
+  background: rgba(255, 255, 255, 0.9);
   padding: 2px 6px;
   border-radius: 3px;
   font-weight: 600;
 }
 
 .react-flow__edge-textbg {
-  fill: rgba(0, 0, 0, 0.9);
+  fill: rgba(255, 255, 255, 0.9);
 }
 
 .flow-canvas {
   flex: 1;
-  background: #1a1a1a;
+  background: var(--bg-canvas, #fafafa);
 }
 
 /* React Flow theme overrides */
 .react-flow__node {
-  background: #2a2a2a;
-  border: 2px solid #3a3a3a;
+  background: var(--bg-primary, #ffffff);
+  border: 2px solid var(--border-default, #cccccc);
   border-radius: 8px;
   padding: 10px;
-  color: #fff;
+  color: var(--text-primary, #1a1a1a);
 }
 
 .react-flow__node.selected {
-  border-color: #0066cc;
+  border-color: var(--color-primary, #0066cc);
 }
 
 .react-flow__edge-path {
-  stroke: #0099ff;
+  stroke: var(--color-primary, #0066cc);
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px rgba(0, 153, 255, 0.4));
+  filter: drop-shadow(0 0 4px rgba(0, 102, 204, 0.4));
 }
 
 .react-flow__edge.animated .react-flow__edge-path {
@@ -533,13 +606,13 @@
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #00ff88;
+  stroke: var(--color-success, #2e7d32);
   stroke-width: 4;
-  filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6));
+  filter: drop-shadow(0 0 6px rgba(46, 125, 50, 0.6));
 }
 
 .react-flow__edge:hover .react-flow__edge-path {
-  stroke: #ffcc00;
+  stroke: var(--color-warning, #e65100);
   stroke-width: 4;
 }
 
@@ -547,8 +620,8 @@
 .react-flow__handle {
   width: 16px;
   height: 16px;
-  background: #0099ff;
-  border: 3px solid #fff;
+  background: var(--color-primary, #0066cc);
+  border: 3px solid var(--bg-primary, #ffffff);
   cursor: crosshair;
   z-index: 10;
 }
@@ -567,6 +640,8 @@
 
 .react-flow__handle.connectable {
   cursor: crosshair;
+}
+
 .react-flow__handle.connecting {
   background: #ffcc00;
 }

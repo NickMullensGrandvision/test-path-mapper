@@ -1,7 +1,29 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { TestPath } from '../App'
 import { PageElement, PageElementEditor } from './PageElementEditor'
 import './NodeLibrary.css'
+
+// Interface voor extension recording import
+export interface RecordedPage {
+  url: string
+  title: string
+  screenshot?: string
+  elements: Array<{
+    name: string
+    type: string
+    selector: string
+    xpath?: string
+    placeholder?: string
+    options?: string[]
+    validation?: {
+      required?: boolean
+      pattern?: string
+      minLength?: number
+      maxLength?: number
+    }
+  }>
+  recordedAt: string
+}
 
 export interface NodeTemplate {
   id: string
@@ -9,8 +31,10 @@ export interface NodeTemplate {
   type: 'page'
   description?: string
   url?: string
+  screenshot?: string              // Base64 screenshot van extension recording
   pageNotes?: string
   elements?: PageElement[]
+  recordedAt?: Date                // Wanneer opgenomen via extension
   createdAt: Date
 }
 
@@ -25,12 +49,109 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
   const [newLabel, setNewLabel] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [editingTemplate, setEditingTemplate] = useState<NodeTemplate | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Find which paths use this template
   const getPathsUsingTemplate = (templateLabel: string) => {
     return testPaths.filter(path => 
       path.steps.some(step => step.type === 'page' && step.label === templateLabel)
     )
+  }
+
+  // Import recorded page from extension JSON
+  const handleImportRecording = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const data: RecordedPage = JSON.parse(e.target?.result as string)
+        
+        // Map extension element types to PageElement types
+        const mapElementType = (type: string): PageElement['type'] => {
+          const typeMap: Record<string, PageElement['type']> = {
+            'text': 'input',
+            'email': 'input',
+            'password': 'input',
+            'number': 'input',
+            'tel': 'input',
+            'url': 'input',
+            'checkbox': 'checkbox',
+            'radio': 'radio',
+            'select': 'dropdown',
+            'file': 'upload',
+            'submit': 'button',
+            'button': 'button',
+            'a': 'link',
+            'textarea': 'textarea',
+            'date': 'datepicker',
+            'search': 'search',
+            'range': 'slider',
+          }
+          return typeMap[type.toLowerCase()] || 'input'
+        }
+
+        // Map extension action based on type
+        const getDefaultAction = (type: PageElement['type']): PageElement['action'] => {
+          const actionMap: Record<string, PageElement['action']> = {
+            'input': 'type',
+            'textarea': 'type',
+            'search': 'type',
+            'checkbox': 'check',
+            'radio': 'check',
+            'dropdown': 'select',
+            'datepicker': 'select',
+            'button': 'click',
+            'link': 'click',
+            'upload': 'upload',
+            'slider': 'type',
+            'toggle': 'click',
+          }
+          return actionMap[type] || 'click'
+        }
+
+        // Convert recorded elements to PageElements
+        const elements: PageElement[] = data.elements.map((el, index) => {
+          const elementType = mapElementType(el.type)
+          return {
+            id: `recorded_${Date.now()}_${index}`,
+            name: el.name || `Element ${index + 1}`,
+            type: elementType,
+            selector: el.selector,
+            xpath: el.xpath,
+            placeholder: el.placeholder,
+            options: el.options,
+            validation: el.validation,
+            action: getDefaultAction(elementType),
+            requirementType: el.validation?.required ? 'required' : 'optional',
+          }
+        })
+
+        // Create NodeTemplate from recording
+        const template: NodeTemplate = {
+          id: `recorded_${Date.now()}`,
+          label: data.title || 'Opgenomen Pagina',
+          type: 'page',
+          url: data.url,
+          screenshot: data.screenshot,
+          elements,
+          recordedAt: new Date(data.recordedAt),
+          createdAt: new Date(),
+        }
+
+        onAddTemplate(template)
+        alert(`✅ Pagina "${template.label}" geïmporteerd met ${elements.length} elementen!`)
+        
+        // Reset file input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''
+        }
+      } catch (error) {
+        alert(`❌ Fout bij importeren: ${error}`)
+      }
+    }
+    reader.readAsText(file)
   }
 
   const handleAddTemplate = () => {
@@ -79,6 +200,25 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
           />
           <button onClick={handleAddTemplate} className="btn-add">
             ➕ Toevoegen
+          </button>
+        </div>
+
+        {/* Extension Import */}
+        <div className="import-section">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleImportRecording}
+            style={{ display: 'none' }}
+            id="recording-import"
+          />
+          <button 
+            className="btn-import"
+            onClick={() => fileInputRef.current?.click()}
+            title="Importeer opname van browser extension"
+          >
+            📥 Importeer Extension Recording
           </button>
         </div>
       </div>

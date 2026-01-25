@@ -48,24 +48,13 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
   const [selectedNodes, setSelectedNodes] = useState<string[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [isEditMode, setIsEditMode] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
   const [incompleteConnections, setIncompleteConnections] = useState<any[]>([])
   const [selectingEntryPointFor, setSelectingEntryPointFor] = useState<string | null>(null)
-  const [edgeType, setEdgeType] = useState<'default' | 'step' | 'smoothstep' | 'straight'>('smoothstep')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const [reactFlowInstance, setReactFlowInstance] = useState<any>(null)
   const [selectedPageTemplate, setSelectedPageTemplate] = useState<string>('')
   const [editingPageElements, setEditingPageElements] = useState<{ nodeId: string; pageName: string } | null>(null)
-
-  console.log('FlowBuilder render - isLibraryMode:', isLibraryMode, 'availableFlows:', availableFlows.length)
-
-  // Detect dead-end nodes (nodes without outgoing edges and not endpoints)
-  const _deadEndNodes = nodes.filter(node => {
-    if (node.data.type === 'endpoint') return false
-    const hasOutgoingEdge = edges.some(edge => edge.source === node.id)
-    return !hasOutgoingEdge
-  }).map(n => n.id)
 
   // Load flow when editing
   useEffect(() => {
@@ -217,7 +206,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
         const selected = nodes.filter(n => selectedNodes.includes(n.id))
         if (selected.length > 0) {
           setCopiedNodes(selected)
-          console.log(`Copied ${selected.length} node(s)`)
         }
       }
     }
@@ -240,7 +228,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
             selected: false,
           }))
           setNodes(nds => [...nds, ...newNodes])
-          console.log(`Pasted ${newNodes.length} node(s)`)
         }
       }
     }
@@ -252,7 +239,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     (params: Edge | Connection) => {
       const edge = {
         ...params,
-        type: edgeType,
+        type: 'smoothstep',
         animated: true,
         label: '',
         markerEnd: {
@@ -293,7 +280,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
         return newEdges
       })
     },
-    [setEdges, edgeType, setNodes]
+    [setEdges, setNodes]
   )
 
   const onEdgesDelete = useCallback(
@@ -434,8 +421,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
   }
 
   const savePath = () => {
-    console.log('savePath called! pathName:', pathName, 'isLibraryMode:', isLibraryMode)
-    
     if (!pathName.trim()) {
       alert('Geef een naam aan het testpad!')
       return
@@ -466,9 +451,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       isSubFlow: isLibraryMode,
     }
 
-    console.log('Saving path:', testPath)
-    console.log('Editing ID:', editingId)
-    
     onSavePath(testPath)
     alert(`${isLibraryMode ? 'Flow module' : 'Testpad'} "${pathName}" ${editingId ? 'bijgewerkt' : 'opgeslagen'}!`)
     
@@ -563,7 +545,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
   }
 
   const autoArrangeNodes = () => {
-    console.log('Auto arrange started, edges:', edges.length, 'nodes:', nodes.length)
     setNodes((nds) => {
       const arranged = [...nds]
       const positioned = new Set<string>()
@@ -572,7 +553,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       
       // Find start nodes
       const startNodes = arranged.filter(n => n.data.type === 'start')
-      console.log('Found start nodes:', startNodes.length)
       if (startNodes.length === 0) return arranged
       
       // Position nodes level by level using BFS (top to bottom)
@@ -608,8 +588,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
         }
       }
       
-      console.log('Levels created:', Object.keys(levels).length)
-      
       // Position each level (top to bottom)
       Object.keys(levels).forEach((levelKey) => {
         const level = parseInt(levelKey)
@@ -636,7 +614,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     const file = event.target.files?.[0]
     if (!file) return
 
-    setIsImporting(true)
     try {
       const result = await parseExcelToSteps(file)
       
@@ -697,8 +674,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     } catch (error) {
       alert(`Fout bij importeren: ${error}`)
     } finally {
-      setIsImporting(false)
-      // Reset file input
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
@@ -731,9 +706,28 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     <div className="flow-builder">
       <div className="flow-sidebar">
         <div className="sidebar-section">
+          <h3>Excel Import:</h3>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={handleExcelImport}
+            style={{ display: 'none' }}
+          />
+          <button onClick={() => fileInputRef.current?.click()} className="btn-import">📥 Importeer Excel</button>
+          <button onClick={handleDownloadTemplate} className="btn-template">📄 Download Template</button>
+        </div>
+
+        <div className="sidebar-section">
           <h3>Voeg toe:</h3>
           <button onClick={() => addNode('start')} className="btn-add btn-start" disabled={!isEditMode && editingId !== null}>🟢 Start</button>
           <button onClick={() => addNode('entryPoint')} className="btn-add btn-entry-point" disabled={!isEditMode && editingId !== null}>🎯 Entry Point</button>
+          <button onClick={() => addNode('action')} className="btn-add" disabled={!isEditMode && editingId !== null}>⚡ Actie</button>
+          <button onClick={() => addNode('decision')} className="btn-add" disabled={!isEditMode && editingId !== null}>🔀 Beslissing</button>
+          <button onClick={() => addNode('endpoint')} className="btn-add" disabled={!isEditMode && editingId !== null}>🏁 Eindpunt</button>
+          {availableFlows.length > 0 && (
+            <button onClick={() => addNode('flowTransition')} className="btn-add btn-flow-transition" disabled={!isEditMode && editingId !== null}>🔗 Ga naar Flow ({availableFlows.length})</button>
+          )}
           <div className="page-controls">
             <button onClick={() => addNode('page')} className="btn-add" disabled={!isEditMode && editingId !== null}>📄 Nieuwe Pagina</button>
             {pageTemplates.length > 0 && (
@@ -743,7 +737,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                   onChange={(e) => setSelectedPageTemplate(e.target.value)}
                   disabled={!isEditMode && editingId !== null}
                 >
-                  <option value="">-- Kies uit bibliotheek --</option>
+                  <option value="">-- Kies uit bibl --</option>
                   {pageTemplates.map(template => (
                     <option key={template.id} value={template.id}>{template.label}</option>
                   ))}
@@ -763,46 +757,10 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
               </div>
             )}
           </div>
-          <button onClick={() => addNode('action')} className="btn-add" disabled={!isEditMode && editingId !== null}>⚡ Actie</button>
-          <button onClick={() => addNode('decision')} className="btn-add" disabled={!isEditMode && editingId !== null}>🔀 Beslissing</button>
-          <button onClick={() => addNode('endpoint')} className="btn-add" disabled={!isEditMode && editingId !== null}>🏁 Eindpunt</button>
-          {availableFlows.length > 0 && (
-            <button onClick={() => addNode('flowTransition')} className="btn-add btn-flow-transition" disabled={!isEditMode && editingId !== null}>🔗 Ga naar Flow ({availableFlows.length})</button>
-          )}
-        </div>
-
-        <div className="sidebar-section">
-          <h3>Lijn Type:</h3>
-          <select 
-            value={edgeType} 
-            onChange={(e) => setEdgeType(e.target.value as any)}
-            className="edge-type-select"
-          >
-            <option value="smoothstep">Vloeiend</option>
-            <option value="step">Stappen</option>
-            <option value="straight">Recht</option>
-            <option value="default">Gebogen</option>
-          </select>
-        </div>
-
-        <div className="sidebar-section">
-          <h3>Excel Import:</h3>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls"
-            onChange={handleExcelImport}
-            style={{ display: 'none' }}
-          />
-          <button onClick={() => fileInputRef.current?.click()} className="btn-import">📥 Importeer Excel</button>
-          <button onClick={handleDownloadTemplate} className="btn-template">📄 Download Template</button>
         </div>
 
         <div className="sidebar-section">
           <h3>Uitlijnen:</h3>
-          <button onClick={() => alignNodes('horizontal')} className="btn-utility">➖ Horizontaal</button>
-          <button onClick={() => alignNodes('vertical')} className="btn-utility">| Verticaal</button>
-          <button onClick={() => alignNodes('grid')} className="btn-utility">⊞ Grid</button>
           <button onClick={autoArrangeNodes} className="btn-utility">🔄 Auto Indelen</button>
         </div>
 

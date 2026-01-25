@@ -1,45 +1,45 @@
 .test-step-node {
   min-width: 150px;
-  background: #2a2a2a;
-  border: 2px solid #3a3a3a;
+  background: var(--bg-primary, #ffffff);
+  border: 3px solid var(--border-default, #cccccc);
   border-radius: 8px;
   padding: 0;
-  color: #fff;
+  color: var(--text-primary, #1a1a1a);
 }
 
 .test-step-node.type-page {
-  border-color: #0066cc;
+  border-color: var(--node-page, #1976d2);
 }
 
 .test-step-node.type-action {
-  border-color: #00cc66;
+  border-color: var(--node-action, #2e7d32);
 }
 
 .test-step-node.type-decision {
-  border-color: #cc9900;
+  border-color: var(--node-decision, #e65100);
 }
 
 .test-step-node.type-endpoint {
-  border-color: #9900cc;
+  border-color: var(--node-endpoint, #7b1fa2);
 }
 
 .test-step-node.type-subflow {
-  border-color: #00cccc;
+  border-color: var(--node-subflow, #00838f);
 }
 
 .test-step-node.type-flowTransition {
-  border-color: #ff6600;
-  background: rgba(255, 102, 0, 0.05);
+  border-color: var(--node-transition, #d84315);
+  background: rgba(216, 67, 21, 0.05);
 }
 
 .test-step-node.type-start {
-  border-color: #00ff00;
-  background: rgba(0, 255, 0, 0.1);
+  border-color: var(--node-start, #388e3c);
+  background: rgba(56, 142, 60, 0.08);
 }
 
 .test-step-node.type-entryPoint {
-  border-color: #ff0099;
-  background: rgba(255, 0, 153, 0.1);
+  border-color: var(--node-entry, #c2185b);
+  background: rgba(194, 24, 91, 0.08);
 }
 
 .node-header {
@@ -63,9 +63,9 @@
 }
 
 .test-step-node:has(.dead-end-warning) {
-  border-color: #ff0000 !important;
-  box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
-  background: rgba(255, 0, 0, 0.1);
+  border-color: var(--color-danger, #c62828) !important;
+  box-shadow: 0 0 15px rgba(198, 40, 40, 0.4);
+  background: rgba(198, 40, 40, 0.08);
 }
 .node-icon {
   font-size: 1.2rem;
@@ -75,26 +75,32 @@
   flex: 1;
   font-size: 0.75rem;
   text-transform: uppercase;
-  opacity: 0.7;
+  color: var(--text-secondary, #b3b3b3);
 }
 
 .node-delete {
   background: none;
-  border: none;
-  color: #cc3300;
+  border: 2px solid transparent;
+  color: var(--color-danger, #c62828);
   font-size: 1.5rem;
   cursor: pointer;
   padding: 0;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   line-height: 1;
   position: relative;
   z-index: 10;
   pointer-events: auto;
+  border-radius: 4px;
 }
 
 .node-delete:hover {
-  color: #ff4400;
+  color: var(--color-danger-hover, #b71c1c);
+  background: rgba(198, 40, 40, 0.1);
+}
+
+.node-delete:focus-visible {
+  border-color: var(--color-danger, #c62828);
 }
 
 .node-label {
@@ -156,9 +162,9 @@
 
 .flow-select {
   width: 100%;
-  background: #1a1a1a;
-  border: 1px solid #00cccc;
-  color: #fff;
+  background: var(--bg-primary, #ffffff);
+  border: 2px solid var(--node-subflow, #00838f);
+  color: var(--text-primary, #1a1a1a);
   padding: 0.5rem;
   border-radius: 4px;
   font-size: 0.85rem;
@@ -166,7 +172,13 @@
 }
 
 .flow-select:hover {
-  background: #2a2a2a;
+  background: var(--bg-secondary, #f5f5f5);
+}
+
+.flow-select:focus-visible {
+  outline: none;
+  border-color: var(--color-primary, #0066cc);
+  box-shadow: var(--focus-ring);
 }
 
 .flow-transition-selector {
@@ -178,22 +190,22 @@
 .flow-transition-label {
   display: block;
   font-size: 0.75rem;
-  color: #ff6600;
+  color: var(--node-transition, #d84315);
   margin-bottom: 0.25rem;
   font-weight: bold;
   text-transform: uppercase;
 }
 
 .flow-transition-selector .flow-select {
-  border-color: #ff6600;
+  border-color: var(--node-transition, #d84315);
 }
 
 .btn-navigate-to-flow {
   margin-top: 0.5rem;
   width: 100%;
-  background: #ff6600;
-  color: #fff;
-  border: none;
+  background: var(--node-transition, #d84315);
+  color: var(--text-on-dark, #ffffff);
+  border: 2px solid transparent;
   padding: 0.5rem;
   border-radius: 4px;
   cursor: pointer;
@@ -203,9 +215,13 @@
 }
 
 .btn-navigate-to-flow:hover {
-  background: #dd5500;
+  background: #bf360c;
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 102, 0, 0.3);
+  box-shadow: 0 2px 8px rgba(216, 67, 21, 0.3);
+}
+
+.btn-navigate-to-flow:focus-visible {
+  border-color: var(--text-primary, #1a1a1a);
 }
 
 .btn-navigate-to-flow:active {
@@ -247,8 +263,8 @@
 
 /* Element Badge for Pages with Elements */
 .element-badge {
-  background: #ff9800;
-  color: white;
+  background: var(--color-warning, #e65100);
+  color: var(--text-on-dark, #ffffff);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.75rem;

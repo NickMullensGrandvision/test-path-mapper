@@ -3,14 +3,59 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color-scheme: light;
+  color: #1a1a1a;
+  background-color: #ffffff;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Accessible color palette - WCAG 2.1 AA compliant - Light Theme */
+  /* Primary colors with good contrast */
+  --color-primary: #0066cc;        /* Blue for light bg - 4.5:1 */
+  --color-primary-hover: #0052a3;
+  --color-success: #2e7d32;        /* Dark green - 4.5:1 */
+  --color-success-hover: #1b5e20;
+  --color-warning: #e65100;        /* Dark orange - 4.5:1 on white */
+  --color-warning-hover: #bf360c;
+  --color-warning-bg: #fff3e0;     /* Light orange background */
+  --color-danger: #c62828;         /* Dark red - 4.5:1 */
+  --color-danger-hover: #b71c1c;
+  --color-info: #0277bd;           /* Dark cyan - 4.5:1 */
+  --color-info-hover: #01579b;
+  
+  /* Text colors */
+  --text-primary: #1a1a1a;
+  --text-secondary: #555555;       /* 7:1 contrast on white */
+  --text-muted: #666666;           /* 5.7:1 contrast on white */
+  --text-on-dark: #ffffff;
+  --text-on-warning: #1a1a1a;      /* Dark text on warning backgrounds */
+  
+  /* Background colors */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #e8e8e8;
+  --bg-hover: #e0e0e0;
+  --bg-canvas: #fafafa;            /* For the flow canvas */
+  
+  /* Border colors */
+  --border-default: #cccccc;
+  --border-focus: #0066cc;
+  
+  /* Node type colors - enhanced for visibility on light bg */
+  --node-page: #1976d2;
+  --node-action: #2e7d32;
+  --node-decision: #e65100;
+  --node-endpoint: #7b1fa2;
+  --node-subflow: #00838f;
+  --node-transition: #d84315;
+  --node-start: #388e3c;
+  --node-entry: #c2185b;
+  
+  /* Focus ring */
+  --focus-ring: 0 0 0 3px rgba(0, 102, 204, 0.4);
 }
 
 * {
@@ -28,4 +73,36 @@ body {
 #root {
   width: 100%;
   height: 100vh;
+}
+
+/* Global focus styles for accessibility */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--color-primary);
+  color: var(--text-on-light);
+  padding: 8px 16px;
+  z-index: 10000;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0;
 }
