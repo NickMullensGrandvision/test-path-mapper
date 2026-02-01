@@ -1,8 +1,10 @@
 .path-tracker {
   height: 100%;
   overflow-y: auto;
-  padding: 2rem;
+  padding: 20px;
   background: var(--bg-primary, #ffffff);
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
 .empty-state {
@@ -19,130 +21,138 @@
 }
 
 .tracker-header {
-  margin-bottom: 2rem;
+  margin-bottom: 20px;
 }
 
 .tracker-header h2 {
   color: var(--text-primary, #1a1a1a);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
 }
 
 .paths-list {
   display: grid;
-  gap: 1.5rem;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 15px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
 .path-card {
   background: var(--bg-secondary, #f5f5f5);
   border: 2px solid var(--border-default, #cccccc);
-  border-radius: 8px;
-  padding: 1.5rem;
-  transition: transform 0.2s, box-shadow 0.2s;
+  border-radius: 10px;
+  padding: 12px 15px;
+  transition: all 0.2s;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
 }
 
 .path-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border-color: var(--color-primary, #0066cc);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .path-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border-default, #cccccc);
 }
 
 .path-card-header h3 {
   color: var(--text-primary, #1a1a1a);
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1rem;
 }
 
 .path-badges {
   display: flex;
-  gap: 0.5rem;
+  gap: 6px;
   align-items: center;
 }
 
 .connection-badge {
   background: var(--node-transition, #d84315);
   color: var(--text-on-dark, #ffffff);
-  padding: 0.3rem 0.6rem;
-  border-radius: 16px;
-  font-size: 0.8rem;
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-size: 0.75rem;
   font-weight: bold;
-  border: 2px solid #bf360c;
-  box-shadow: 0 2px 4px rgba(216, 67, 21, 0.2);
+  border: 1px solid #bf360c;
 }
 
 .path-date {
   color: var(--text-secondary, #555555);
-  font-size: 0.85rem;
+  font-size: 0.75rem;
 }
 
 .path-steps {
-  margin-bottom: 1rem;
+  margin-bottom: 8px;
 }
 
 .steps-count {
   color: var(--text-secondary, #555555);
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  margin-bottom: 4px;
 }
 
 .steps-flow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 3px;
   align-items: center;
 }
 
 .step-item {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 2px;
 }
 
 .step-badge {
-  font-size: 1rem;
-}
-
-.step-label {
-  color: #fff;
   font-size: 0.85rem;
 }
 
+.step-label {
+  color: #1a1a1a;
+  font-size: 0.75rem;
+}
+
 .step-arrow {
-  color: #666;
-  margin: 0 0.25rem;
+  color: #999;
+  margin: 0 2px;
+  font-size: 0.75rem;
+}
+
+.path-card-content {
+  flex: 1;
+  min-width: 0;
 }
 
 .path-actions {
   display: flex;
-  gap: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #3a3a3a;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .path-actions button {
-  flex: 1;
-  padding: 0.5rem;
+  padding: 4px 6px;
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1;
   transition: opacity 0.2s;
 }
 
 .path-actions button:hover {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .btn-execute {
-  background: #00cc66;
+  background: #28a745;
   color: #fff;
 }
 
@@ -156,7 +166,12 @@
   color: #fff;
 }
 
+.path-actions .btn-duplicate {
+  background: #17a2b8;
+  color: #fff;
+}
+
 .btn-delete {
-  background: #cc3300;
+  background: #dc3545;
   color: #fff;
 }

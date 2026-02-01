@@ -114,6 +114,22 @@
   background: #cc9900;
 }
 
+.chart-bar-fill.type-systemAction {
+  background: #5c6bc0;
+}
+
+.chart-bar-fill.type-externalService {
+  background: #00897b;
+}
+
+.chart-bar-fill.type-eventAsync {
+  background: #f9a825;
+}
+
+.chart-bar-fill.type-error {
+  background: #e53935;
+}
+
 .chart-value {
   color: #fff;
   font-weight: bold;

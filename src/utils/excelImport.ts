@@ -19,7 +19,7 @@ export interface ParseResult {
 export function parseExcelToSteps(file: File): Promise<ParseResult> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    
+
     reader.onload = (e) => {
       try {
         const data = e.target?.result
@@ -27,65 +27,104 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
         const sheetName = workbook.SheetNames[0]
         const worksheet = workbook.Sheets[sheetName]
         const jsonData: ExcelRow[] = XLSX.utils.sheet_to_json(worksheet)
-        
-        // Create steps with unique IDs
-        const steps: TestStep[] = jsonData.map((row, index) => {
+
+        // Deduplicate rows by label: merge rows with the same Omschrijving
+        // Keep the first occurrence for node properties, collect all Volgende Stap values
+        const labelMap = new Map<string, { row: ExcelRow, nextSteps: string[] }>()
+        const orderedLabels: string[] = []
+
+        jsonData.forEach((row) => {
+          const label = (row.Omschrijving || '').trim()
+          const key = label.toLowerCase()
+
+          if (labelMap.has(key)) {
+            // Merge: add additional Volgende Stap connections
+            const existing = labelMap.get(key)!
+            if (row['Volgende Stap']) {
+              const newNextSteps = row['Volgende Stap'].split(',').map(s => s.trim())
+              newNextSteps.forEach(ns => {
+                if (!existing.nextSteps.includes(ns)) {
+                  existing.nextSteps.push(ns)
+                }
+              })
+            }
+          } else {
+            // First occurrence: create entry
+            const nextSteps = row['Volgende Stap']
+              ? row['Volgende Stap'].split(',').map(s => s.trim())
+              : []
+            labelMap.set(key, { row, nextSteps })
+            orderedLabels.push(key)
+          }
+        })
+
+        // Create one step per unique label
+        const steps: TestStep[] = []
+        const labelToStepId = new Map<string, string>()
+
+        orderedLabels.forEach((key, index) => {
+          const { row } = labelMap.get(key)!
           const type = normalizeType(row.Type)
+          const stepId = `imported_${Date.now()}_${index}`
+
           const step: TestStep = {
-            id: `imported_${Date.now()}_${index}`,
+            id: stepId,
             label: row.Omschrijving || `Stap ${index + 1}`,
             type: type,
             status: 'pending'
           }
-          
-          // Add endpoint type if applicable
+
           if (type === 'endpoint' && row['Eindpunt Type']) {
             const endpointType = row['Eindpunt Type'].toLowerCase()
             if (endpointType === 'success' || endpointType === 'failure' || endpointType === 'exit') {
               step.endpointType = endpointType
             }
           }
-          
-          return step
+
+          steps.push(step)
+          labelToStepId.set(key, stepId)
         })
-        
-        // Create edges based on "Volgende Stap" column
+
+        // Create edges based on merged Volgende Stap values
+        // Forward edges (to later nodes): bottom → top
+        // Backward edges (to earlier nodes / loops): right → left
         const edges: Edge[] = []
-        jsonData.forEach((row, index) => {
-          if (row['Volgende Stap']) {
-            // Split by comma for multiple connections
-            const nextSteps = row['Volgende Stap'].split(',').map(s => s.trim())
-            
-            nextSteps.forEach((nextStepLabel) => {
-              // Find the target step by label
-              const targetIndex = jsonData.findIndex(r => 
-                r.Omschrijving.toLowerCase() === nextStepLabel.toLowerCase()
-              )
-              
-              if (targetIndex !== -1) {
-                edges.push({
-                  id: `e${steps[index].id}-${steps[targetIndex].id}`,
-                  source: steps[index].id,
-                  target: steps[targetIndex].id,
-                  type: 'smoothstep',
-                  animated: true,
-                  markerEnd: {
-                    type: 'arrowclosed' as any,
-                    width: 20,
-                    height: 20
-                  }
-                })
-              }
-            })
-          }
+        orderedLabels.forEach((key, sourceIndex) => {
+          const { nextSteps } = labelMap.get(key)!
+          const sourceId = labelToStepId.get(key)!
+
+          nextSteps.forEach((nextStepLabel) => {
+            const targetKey = nextStepLabel.toLowerCase()
+            const targetId = labelToStepId.get(targetKey)
+            const targetIndex = orderedLabels.indexOf(targetKey)
+
+            if (targetId) {
+              const isBackward = targetIndex <= sourceIndex
+
+              edges.push({
+                id: `e${sourceId}-${targetId}`,
+                source: sourceId,
+                target: targetId,
+                sourceHandle: isBackward ? 'source-right' : 'source-bottom',
+                targetHandle: isBackward ? 'target-left' : 'target-top',
+                type: 'smoothstep',
+                animated: true,
+                markerEnd: {
+                  type: 'arrowclosed' as any,
+                  width: 20,
+                  height: 20
+                }
+              })
+            }
+          })
         })
-        
+
         resolve({ steps, edges })
       } catch (error) {
         reject(new Error(`Fout bij het lezen van Excel bestand: ${error}`))
       }
     }
-    
+
     reader.onerror = () => reject(new Error('Fout bij het lezen van bestand'))
     reader.readAsBinaryString(file)
   })
@@ -112,6 +151,23 @@ function normalizeType(type: string): TestStep['type'] {
     case 'sub-flow':
     case 'subflow':
       return 'subflow'
+    case 'system action':
+    case 'systemaction':
+    case 'systeem actie':
+      return 'systemAction'
+    case 'external service':
+    case 'externalservice':
+    case 'externe service':
+      return 'externalService'
+    case 'event':
+    case 'async':
+    case 'event/async':
+    case 'event / async':
+    case 'eventasync':
+      return 'eventAsync'
+    case 'error':
+    case 'fout':
+      return 'error'
     default:
       return 'page' // Default fallback
   }

@@ -3,21 +3,34 @@ import './PageElementEditor.css'
 
 export interface ErrorScenario {
   id: string
-  condition: string // Wanneer treedt deze error op?
-  message: string   // Wat is de foutmelding?
+  condition: string // When does this error occur?
+  message: string   // What is the error message?
+}
+
+export interface SuccessScenario {
+  id: string
+  condition: string // When is this successful?
+  result: string    // What happens then?
+}
+
+export interface ConditionalScenario {
+  id: string
+  condition: string // When does this field become required?
+  reason: string    // Why is it required then?
 }
 
 export interface PageElement {
   id: string
   name: string
-  type: 'input' | 'checkbox' | 'radio' | 'dropdown' | 'upload' | 'button' | 'link' | 'textarea' | 'datepicker' | 'search' | 'slider' | 'toggle'
+  type: 'input' | 'checkbox' | 'radio' | 'dropdown' | 'upload' | 'button' | 'link' | 'textarea' | 'datepicker' | 'search' | 'slider' | 'toggle' | 'label'
   selector: string
-  xpath?: string                    // Fallback selector van extension
-  action?: 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'hover' | 'upload'
-  testValue?: string
-  placeholder?: string              // Placeholder text van input velden
-  options?: string[]                // Dropdown/radio opties
-  validation?: {                    // HTML5 validatie attributen
+  xpath?: string                    // Fallback selector from extension
+  action?: 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'hover' | 'upload' | 'read'
+  testValue?: string                 // Single value (backward compat)
+  testValues?: string[]              // Multiple test values
+  placeholder?: string              // Placeholder text of input fields
+  options?: string[]                // Dropdown/radio options
+  validation?: {                    // HTML5 validation attributes
     required?: boolean
     pattern?: string
     minLength?: number
@@ -26,7 +39,9 @@ export interface PageElement {
     max?: number
   }
   requirementType?: 'required' | 'conditional' | 'optional'
+  conditionalScenarios?: ConditionalScenario[]
   errorScenarios?: ErrorScenario[]
+  successScenarios?: SuccessScenario[]
   successBehavior?: string
   notes?: string
 }
@@ -36,7 +51,7 @@ interface PageElementEditorProps {
   elements: PageElement[]
   pageUrl?: string
   pageNotes?: string
-  onSave: (elements: PageElement[], pageUrl?: string, pageNotes?: string) => void
+  onSave: (elements: PageElement[], pageUrl?: string, pageNotes?: string, newLabel?: string) => void
   onClose: () => void
 }
 
@@ -46,8 +61,13 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
   const [isAdding, setIsAdding] = useState(false)
   const [editingError, setEditingError] = useState<{ condition: string; message: string } | null>(null)
   const [isAddingError, setIsAddingError] = useState(false)
+  const [editingSuccess, setEditingSuccess] = useState<{ condition: string; result: string } | null>(null)
+  const [isAddingSuccess, setIsAddingSuccess] = useState(false)
+  const [editingConditional, setEditingConditional] = useState<{ condition: string; reason: string } | null>(null)
+  const [isAddingConditional, setIsAddingConditional] = useState(false)
   const [localPageUrl, setLocalPageUrl] = useState(pageUrl)
   const [localPageNotes, setLocalPageNotes] = useState(pageNotes)
+  const [localLabel, setLocalLabel] = useState(pageName)
 
   const elementTypes = [
     { value: 'input', label: '📝 Input Field', icon: '📝' },
@@ -57,6 +77,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     { value: 'upload', label: '📤 Upload Field', icon: '📤' },
     { value: 'button', label: '🔘 Button', icon: '🔘' },
     { value: 'link', label: '🔗 Link', icon: '🔗' },
+    { value: 'label', label: '🏷️ Label', icon: '🏷️' },
     { value: 'textarea', label: '📄 Text Area', icon: '📄' },
     { value: 'datepicker', label: '📅 Date Picker', icon: '📅' },
     { value: 'search', label: '🔍 Search Field', icon: '🔍' },
@@ -72,6 +93,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     { value: 'uncheck', label: 'Uncheck' },
     { value: 'hover', label: 'Hover' },
     { value: 'upload', label: 'Upload' },
+    { value: 'read', label: 'Read' },
   ]
 
   const getDefaultAction = (type: string) => {
@@ -90,6 +112,8 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
         return 'select'
       case 'upload':
         return 'upload'
+      case 'label':
+        return 'read'
       default:
         return 'click'
     }
@@ -103,6 +127,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       selector: '',
       action: 'type',
       testValue: '',
+      testValues: [],
       requirementType: 'optional',
       errorScenarios: [],
       notes: ''
@@ -113,9 +138,9 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
 
   const handleSaveElement = () => {
     if (!editingElement) return
-    
+
     if (!editingElement.name.trim()) {
-      alert('Naam is verplicht!')
+      alert('Name is required!')
       return
     }
 
@@ -123,24 +148,24 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     if (isAdding) {
       updatedElements = [...localElements, editingElement]
     } else {
-      updatedElements = localElements.map(el => 
+      updatedElements = localElements.map(el =>
         el.id === editingElement.id ? editingElement : el
       )
     }
-    
+
     setLocalElements(updatedElements)
-    // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+    // Save directly to parent so changes are not lost
     onSave(updatedElements, localPageUrl, localPageNotes)
-    
+
     setEditingElement(null)
     setIsAdding(false)
   }
 
   const handleSaveAndNext = () => {
     if (!editingElement) return
-    
+
     if (!editingElement.name.trim()) {
-      alert('Naam is verplicht!')
+      alert('Name is required!')
       return
     }
 
@@ -148,15 +173,15 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     if (isAdding) {
       updatedElements = [...localElements, editingElement]
     } else {
-      updatedElements = localElements.map(el => 
+      updatedElements = localElements.map(el =>
         el.id === editingElement.id ? editingElement : el
       )
     }
-    
+
     setLocalElements(updatedElements)
-    // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+    // Save directly to parent so changes are not lost
     onSave(updatedElements, localPageUrl, localPageNotes)
-    
+
     // Create a new element for next entry
     const newElement: PageElement = {
       id: `element_${Date.now()}`,
@@ -165,6 +190,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       selector: '',
       action: editingElement.action, // Keep same action
       testValue: '',
+      testValues: [],
       requirementType: 'optional',
       errorScenarios: [],
       notes: ''
@@ -174,10 +200,10 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
   }
 
   const handleDeleteElement = (id: string) => {
-    if (confirm('Element verwijderen?')) {
+    if (confirm('Delete element?')) {
       const updatedElements = localElements.filter(el => el.id !== id)
       setLocalElements(updatedElements)
-      // Direct opslaan naar parent zodat wijzigingen niet verloren gaan
+      // Save directly to parent so changes are not lost
       onSave(updatedElements, localPageUrl, localPageNotes)
     }
   }
@@ -189,9 +215,9 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
 
   const handleSaveError = () => {
     if (!editingError || !editingElement) return
-    
+
     if (!editingError.condition.trim() || !editingError.message.trim()) {
-      alert('Conditie en boodschap zijn verplicht!')
+      alert('Condition and message are required!')
       return
     }
 
@@ -206,7 +232,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       ...editingElement,
       errorScenarios: [...currentErrors, newError]
     })
-    
+
     setEditingError(null)
     setIsAddingError(false)
   }
@@ -219,8 +245,93 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     })
   }
 
+  const handleAddSuccessScenario = () => {
+    setEditingSuccess({ condition: '', result: '' })
+    setIsAddingSuccess(true)
+  }
+
+  const handleSaveSuccess = () => {
+    if (!editingSuccess || !editingElement) return
+
+    if (!editingSuccess.condition.trim() || !editingSuccess.result.trim()) {
+      alert('Condition and result are required!')
+      return
+    }
+
+    const newSuccess: SuccessScenario = {
+      id: `success_${Date.now()}`,
+      condition: editingSuccess.condition,
+      result: editingSuccess.result
+    }
+
+    const currentSuccesses = editingElement.successScenarios || []
+    setEditingElement({
+      ...editingElement,
+      successScenarios: [...currentSuccesses, newSuccess]
+    })
+
+    setEditingSuccess(null)
+    setIsAddingSuccess(false)
+  }
+
+  const handleDeleteSuccess = (successId: string) => {
+    if (!editingElement) return
+    setEditingElement({
+      ...editingElement,
+      successScenarios: (editingElement.successScenarios || []).filter(s => s.id !== successId)
+    })
+  }
+
+  const handleAddConditionalScenario = () => {
+    setEditingConditional({ condition: '', reason: '' })
+    setIsAddingConditional(true)
+  }
+
+  const handleSaveConditional = () => {
+    if (!editingConditional || !editingElement) return
+
+    if (!editingConditional.condition.trim() || !editingConditional.reason.trim()) {
+      alert('Condition and reason are required!')
+      return
+    }
+
+    const newConditional: ConditionalScenario = {
+      id: `conditional_${Date.now()}`,
+      condition: editingConditional.condition,
+      reason: editingConditional.reason
+    }
+
+    const currentConditionals = editingElement.conditionalScenarios || []
+    setEditingElement({
+      ...editingElement,
+      conditionalScenarios: [...currentConditionals, newConditional]
+    })
+
+    setEditingConditional(null)
+    setIsAddingConditional(false)
+  }
+
+  const handleDeleteConditional = (conditionalId: string) => {
+    if (!editingElement) return
+    setEditingElement({
+      ...editingElement,
+      conditionalScenarios: (editingElement.conditionalScenarios || []).filter(c => c.id !== conditionalId)
+    })
+  }
+
   const handleSaveAll = () => {
-    onSave(localElements, localPageUrl, localPageNotes)
+    let elementsToSave = localElements
+    // If an element is being edited, save it as well
+    if (editingElement && editingElement.name.trim()) {
+      if (isAdding) {
+        elementsToSave = [...localElements, editingElement]
+      } else {
+        elementsToSave = localElements.map(el =>
+          el.id === editingElement.id ? editingElement : el
+        )
+      }
+    }
+    onSave(elementsToSave, localPageUrl, localPageNotes, localLabel)
     onClose()
   }
 
@@ -232,7 +343,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content page-element-editor" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>📝 Elementen beheren: {pageName}</h2>
+          <h2>📝 Pagina bewerken</h2>
           <button className="btn-close" onClick={onClose}>✕</button>
         </div>
 
@@ -240,16 +351,26 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
           {!editingElement ? (
             <>
               <div className="page-details-section">
-                <h3>📄 Pagina Details</h3>
+                <h3>📄 Pagina details</h3>
                 <div className="page-details-form">
+                  <div className="form-group-inline">
+                    <label>📄 Pagina naam *</label>
+                    <input
+                      type="text"
+                      value={localLabel}
+                      onChange={(e) => setLocalLabel(e.target.value)}
+                      placeholder="Naam van de pagina"
+                      className="page-detail-input"
+                    />
+                  </div>
                   <div className="form-group-inline">
                     <label>🌐 URL / Route</label>
                     <input
                       type="text"
                       value={localPageUrl}
                       onChange={(e) => setLocalPageUrl(e.target.value)}
-                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes)}
-                      placeholder="Bijv: /login, https://app.example.com/dashboard"
+                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes, localLabel)}
+                      placeholder="E.g.: /login, https://app.example.com/dashboard"
                       className="page-detail-input"
                     />
                   </div>
@@ -258,7 +379,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                     <textarea
                       value={localPageNotes}
                       onChange={(e) => setLocalPageNotes(e.target.value)}
-                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes)}
+                      onBlur={() => onSave(localElements, localPageUrl, localPageNotes, localLabel)}
                       placeholder="Extra informatie over deze pagina..."
                       rows={2}
                       className="page-detail-textarea"
@@ -268,11 +389,11 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
               </div>
 
               <div className="elements-list">
-                <h3>🔧 Elementen ({localElements.length})</h3>
+                <h3>🔧 Elements ({localElements.length})</h3>
                 {localElements.length === 0 ? (
                   <div className="empty-state">
-                    <p>Nog geen elementen toegevoegd</p>
-                    <p>💡 Klik op "➕ Nieuw Element" om te beginnen</p>
+                    <p>No elements added yet</p>
+                    <p>💡 Click "➕ New Element" to get started</p>
                   </div>
                 ) : (
                   <div className="elements-grid">
@@ -281,8 +402,8 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                         <div className="element-header">
                           <span className="element-icon">{getTypeIcon(element.type)}</span>
                           <strong>{element.name}</strong>
-                          {element.requirementType === 'required' && <span className="required-badge">Verplicht</span>}
-                          {element.requirementType === 'conditional' && <span className="conditional-badge">Conditioneel</span>}
+                          {element.requirementType === 'required' && <span className="required-badge">Required</span>}
+                          {element.requirementType === 'conditional' && <span className="conditional-badge">Conditional</span>}
                         </div>
                         <div className="element-details">
                           <div className="element-row">
@@ -297,8 +418,33 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                           )}
                           {element.action && (
                             <div className="element-row">
-                              <span className="label">Actie:</span>
+                              <span className="label">Action:</span>
                               <span>{element.action}</span>
+                            </div>
+                          )}
+                          {((element.testValues && element.testValues.length > 0) || element.testValue) && (
+                            <div className="element-row element-row-values">
+                              <span className="label">Values:</span>
+                              <span className="test-values-tags">
+                                {(element.testValues || (element.testValue ? [element.testValue] : [])).map((val, i) => (
+                                  <span key={i} className="test-value">{val}</span>
+                                ))}
+                              </span>
+                            </div>
+                          )}
+                          {element.conditionalScenarios && element.conditionalScenarios.length > 0 && (
+                            <div className="conditional-scenarios-summary">
+                              <strong>🟡 Conditions ({element.conditionalScenarios.length}):</strong>
+                              <ul>
+                                {element.conditionalScenarios.slice(0, 2).map(cond => (
+                                  <li key={cond.id}>
+                                    <em>{cond.condition}:</em> {cond.reason}
+                                  </li>
+                                ))}
+                                {element.conditionalScenarios.length > 2 && (
+                                  <li className="more-conditionals">... and {element.conditionalScenarios.length - 2} more</li>
+                                )}
+                              </ul>
                             </div>
                           )}
                           {element.errorScenarios && element.errorScenarios.length > 0 && (
@@ -311,24 +457,33 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                                   </li>
                                 ))}
                                 {element.errorScenarios.length > 2 && (
-                                  <li className="more-errors">... en {element.errorScenarios.length - 2} meer</li>
+                                  <li className="more-errors">... and {element.errorScenarios.length - 2} more</li>
                                 )}
                               </ul>
                             </div>
                           )}
-                          {element.successBehavior && (
-                            <div className="element-row success-info">
-                              <span className="label">✅ Succes:</span>
-                              <span>{element.successBehavior}</span>
+                          {element.successScenarios && element.successScenarios.length > 0 && (
+                            <div className="success-scenarios-summary">
+                              <strong>✅ Success ({element.successScenarios.length}):</strong>
+                              <ul>
+                                {element.successScenarios.slice(0, 2).map(suc => (
+                                  <li key={suc.id}>
+                                    <em>{suc.condition}:</em> {suc.result}
+                                  </li>
+                                ))}
+                                {element.successScenarios.length > 2 && (
+                                  <li className="more-successes">... and {element.successScenarios.length - 2} more</li>
+                                )}
+                              </ul>
                             </div>
                           )}
                         </div>
                         <div className="element-actions">
                           <button onClick={() => { setEditingElement(element); setIsAdding(false); }} className="btn-edit-small">
-                            ✏️ Bewerk
+                            ✏️ Edit
                           </button>
                           <button onClick={() => handleDeleteElement(element.id)} className="btn-delete-small">
-                            🗑️ Verwijder
+                            🗑️ Delete
                           </button>
                         </div>
                       </div>
@@ -338,40 +493,45 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
               </div>
 
               <button onClick={handleAddElement} className="btn-add-element">
-                ➕ Nieuw Element Toevoegen
+                ➕ Add New Element
               </button>
             </>
           ) : (
             <div className="element-form">
-              <h3>{isAdding ? '➕ Nieuw Element' : '✏️ Element Bewerken'}</h3>
-              
+              <h3>{isAdding ? '➕ New Element' : '✏️ Edit Element'}</h3>
+
               <div className="form-group">
-                <label>Element Naam *</label>
+                <label>Element Name *</label>
                 <input
                   type="text"
                   value={editingElement.name}
                   onChange={(e) => setEditingElement({ ...editingElement, name: e.target.value })}
-                  placeholder="Bijv: Email Input, Submit Button"
+                  placeholder="E.g.: Email Input, Submit Button"
                 />
               </div>
 
               <div className="form-group">
                 <label>Type *</label>
-                <select
-                  value={editingElement.type}
-                  onChange={(e) => {
-                    const type = e.target.value as PageElement['type']
-                    setEditingElement({ 
-                      ...editingElement, 
-                      type,
-                      action: getDefaultAction(type) as PageElement['action']
-                    })
-                  }}
-                >
+                <div className="type-selector-grid">
                   {elementTypes.map(type => (
-                    <option key={type.value} value={type.value}>{type.label}</option>
+                    <button
+                      key={type.value}
+                      type="button"
+                      className={`type-selector-btn ${editingElement.type === type.value ? 'active' : ''}`}
+                      onClick={() => {
+                        const newType = type.value as PageElement['type']
+                        setEditingElement({
+                          ...editingElement,
+                          type: newType,
+                          action: getDefaultAction(newType) as PageElement['action']
+                        })
+                      }}
+                    >
+                      <span className="type-icon">{type.icon}</span>
+                      <span className="type-label">{type.value}</span>
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -380,12 +540,12 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                   type="text"
                   value={editingElement.selector}
                   onChange={(e) => setEditingElement({ ...editingElement, selector: e.target.value })}
-                  placeholder="#email, [data-testid='login-btn'] (optioneel)"
+                  placeholder="#email, [data-testid='login-btn'] (optional)"
                 />
               </div>
 
               <div className="form-group">
-                <label>Actie</label>
+                <label>Action</label>
                 <select
                   value={editingElement.action}
                   onChange={(e) => setEditingElement({ ...editingElement, action: e.target.value as PageElement['action'] })}
@@ -412,6 +572,8 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                           return ['upload', 'click'].includes(action.value)
                         case 'slider':
                           return ['select', 'click'].includes(action.value)
+                        case 'label':
+                          return ['read', 'hover', 'click'].includes(action.value)
                         default:
                           return true
                       }
@@ -423,32 +585,125 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
               </div>
 
               <div className="form-group">
-                <label>Test Waarde</label>
-                <input
-                  type="text"
-                  value={editingElement.testValue || ''}
-                  onChange={(e) => setEditingElement({ ...editingElement, testValue: e.target.value })}
-                  placeholder="Voorbeeld input of selectie"
-                />
+                <label>Test Values ({(editingElement.testValues || (editingElement.testValue ? [editingElement.testValue] : [])).length})</label>
+                <div className="test-values-list">
+                  {(editingElement.testValues || (editingElement.testValue ? [editingElement.testValue] : [])).map((val, idx) => (
+                    <div key={idx} className="test-value-item">
+                      <input
+                        type="text"
+                        value={val}
+                        onChange={(e) => {
+                          const values = [...(editingElement.testValues || (editingElement.testValue ? [editingElement.testValue] : []))]
+                          values[idx] = e.target.value
+                          setEditingElement({ ...editingElement, testValues: values, testValue: values[0] || '' })
+                        }}
+                        placeholder="Example input or selection"
+                      />
+                      <button
+                        type="button"
+                        className="btn-remove-value"
+                        onClick={() => {
+                          const values = [...(editingElement.testValues || (editingElement.testValue ? [editingElement.testValue] : []))]
+                          values.splice(idx, 1)
+                          setEditingElement({ ...editingElement, testValues: values, testValue: values[0] || '' })
+                        }}
+                        title="Remove value"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn-add-value"
+                    onClick={() => {
+                      const values = [...(editingElement.testValues || (editingElement.testValue ? [editingElement.testValue] : [])), '']
+                      setEditingElement({ ...editingElement, testValues: values, testValue: values[0] || '' })
+                    }}
+                  >
+                    ➕ Add Value
+                  </button>
+                </div>
               </div>
 
               <div className="form-group">
-                <label>Veld Verplicht Status</label>
+                <label>Field Requirement Status</label>
                 <select
                   value={editingElement.requirementType || 'optional'}
                   onChange={(e) => setEditingElement({ ...editingElement, requirementType: e.target.value as PageElement['requirementType'] })}
                 >
-                  <option value="optional">⚪ Niet verplicht (Optioneel)</option>
-                  <option value="conditional">🟡 Conditioneel verplicht</option>
-                  <option value="required">🔴 Verplicht</option>
+                  <option value="optional">⚪ Not Required (Optional)</option>
+                  <option value="conditional">🟡 Conditionally Required</option>
+                  <option value="required">🔴 Required</option>
                 </select>
                 <small style={{ color: '#666', fontSize: '0.85rem', marginTop: '4px', display: 'block' }}>
-                  Conditioneel = verplicht onder bepaalde voorwaarden
+                  Conditional = required under certain conditions
                 </small>
               </div>
 
+              {editingElement.requirementType === 'conditional' && (
+                <div className="form-group">
+                  <label>🟡 Conditional Requirements ({editingElement.conditionalScenarios?.length || 0})</label>
+                  <div className="conditional-scenarios-list">
+                    {editingElement.conditionalScenarios && editingElement.conditionalScenarios.length > 0 ? (
+                      <div className="conditionals-grid">
+                        {editingElement.conditionalScenarios.map(cond => (
+                          <div key={cond.id} className="conditional-item">
+                            <div className="conditional-content">
+                              <strong>{cond.condition}</strong>
+                              <p>{cond.reason}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteConditional(cond.id)}
+                              className="btn-delete-conditional"
+                              title="Delete condition"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No conditions added yet. When does this field become required?</p>
+                    )}
+
+                    {!isAddingConditional ? (
+                      <button type="button" onClick={handleAddConditionalScenario} className="btn-add-conditional">
+                        ➕ Add Condition
+                      </button>
+                    ) : (
+                      <div className="conditional-form">
+                        <input
+                          type="text"
+                          value={editingConditional?.condition || ''}
+                          onChange={(e) => setEditingConditional({ ...editingConditional!, condition: e.target.value })}
+                          placeholder="When does this become required? E.g.: 'Business customer selected'"
+                          className="conditional-input"
+                        />
+                        <input
+                          type="text"
+                          value={editingConditional?.reason || ''}
+                          onChange={(e) => setEditingConditional({ ...editingConditional!, reason: e.target.value })}
+                          placeholder="Why? E.g.: 'Company number needed for invoicing'"
+                          className="conditional-input"
+                        />
+                        <div className="conditional-buttons">
+                          <button type="button" onClick={handleSaveConditional} className="btn-save-conditional">
+                            ✅ Add
+                          </button>
+                          <button type="button" onClick={() => { setEditingConditional(null); setIsAddingConditional(false); }} className="btn-cancel-conditional">
+                            ❌ Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div className="form-group">
-                <label>❌ Error Scenario's ({editingElement.errorScenarios?.length || 0})</label>
+                <label>❌ Error Scenarios ({editingElement.errorScenarios?.length || 0})</label>
                 <div className="error-scenarios-list">
                   {editingElement.errorScenarios && editingElement.errorScenarios.length > 0 ? (
                     <div className="errors-grid">
@@ -458,11 +713,11 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                             <strong>{error.condition}</strong>
                             <p>{error.message}</p>
                           </div>
-                          <button 
+                          <button
                             type="button"
-                            onClick={() => handleDeleteError(error.id)} 
+                            onClick={() => handleDeleteError(error.id)}
                             className="btn-delete-error"
-                            title="Error verwijderen"
+                            title="Delete error"
                           >
                             🗑️
                           </button>
@@ -470,12 +725,12 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                       ))}
                     </div>
                   ) : (
-                    <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>Nog geen error scenario's toegevoegd</p>
+                    <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No error scenarios added yet</p>
                   )}
-                  
+
                   {!isAddingError ? (
                     <button type="button" onClick={handleAddErrorScenario} className="btn-add-error">
-                      ➕ Error Scenario Toevoegen
+                      ➕ Add Error Scenario
                     </button>
                   ) : (
                     <div className="error-form">
@@ -483,22 +738,22 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                         type="text"
                         value={editingError?.condition || ''}
                         onChange={(e) => setEditingError({ ...editingError!, condition: e.target.value })}
-                        placeholder="Wanneer treedt deze error op? Bijv: 'Veld leeg', 'Ongeldig formaat'"
+                        placeholder="When does this error occur? E.g.: 'Field empty', 'Invalid format'"
                         className="error-input"
                       />
                       <input
                         type="text"
                         value={editingError?.message || ''}
                         onChange={(e) => setEditingError({ ...editingError!, message: e.target.value })}
-                        placeholder="Error boodschap, bijv: 'Dit veld is verplicht'"
+                        placeholder="Error message, e.g.: 'This field is required'"
                         className="error-input"
                       />
                       <div className="error-buttons">
                         <button type="button" onClick={handleSaveError} className="btn-save-error">
-                          ✅ Toevoegen
+                          ✅ Add
                         </button>
                         <button type="button" onClick={() => { setEditingError(null); setIsAddingError(false); }} className="btn-cancel-error">
-                          ❌ Annuleren
+                          ❌ Cancel
                         </button>
                       </div>
                     </div>
@@ -507,37 +762,83 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
               </div>
 
               <div className="form-group">
-                <label>✅ Succes Gedrag</label>
-                <input
-                  type="text"
-                  value={editingElement.successBehavior || ''}
-                  onChange={(e) => setEditingElement({ ...editingElement, successBehavior: e.target.value })}
-                  placeholder="Bijv: 'Groen vinkje verschijnt', 'Ga naar volgende stap'"
-                />
-                <small style={{ color: '#666', fontSize: '0.85rem', marginTop: '4px', display: 'block' }}>
-                  Wat gebeurt er als de actie succesvol is?
-                </small>
+                <label>✅ Success Scenarios ({editingElement.successScenarios?.length || 0})</label>
+                <div className="success-scenarios-list">
+                  {editingElement.successScenarios && editingElement.successScenarios.length > 0 ? (
+                    <div className="successes-grid">
+                      {editingElement.successScenarios.map(success => (
+                        <div key={success.id} className="success-item">
+                          <div className="success-content">
+                            <strong>{success.condition}</strong>
+                            <p>{success.result}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSuccess(success.id)}
+                            className="btn-delete-success"
+                            title="Delete success scenario"
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No success scenarios added yet</p>
+                  )}
+
+                  {!isAddingSuccess ? (
+                    <button type="button" onClick={handleAddSuccessScenario} className="btn-add-success">
+                      ➕ Add Success Scenario
+                    </button>
+                  ) : (
+                    <div className="success-form">
+                      <input
+                        type="text"
+                        value={editingSuccess?.condition || ''}
+                        onChange={(e) => setEditingSuccess({ ...editingSuccess!, condition: e.target.value })}
+                        placeholder="When is this successful? E.g.: 'Valid email entered'"
+                        className="success-input"
+                      />
+                      <input
+                        type="text"
+                        value={editingSuccess?.result || ''}
+                        onChange={(e) => setEditingSuccess({ ...editingSuccess!, result: e.target.value })}
+                        placeholder="What happens? E.g.: 'Green checkmark appears', 'Navigate to dashboard'"
+                        className="success-input"
+                      />
+                      <div className="success-buttons">
+                        <button type="button" onClick={handleSaveSuccess} className="btn-save-success">
+                          ✅ Add
+                        </button>
+                        <button type="button" onClick={() => { setEditingSuccess(null); setIsAddingSuccess(false); }} className="btn-cancel-success">
+                          ❌ Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="form-group">
-                <label>📝 Notities</label>
+                <label>📝 Notes</label>
                 <textarea
                   value={editingElement.notes || ''}
                   onChange={(e) => setEditingElement({ ...editingElement, notes: e.target.value })}
-                  placeholder="Extra opmerkingen voor testers..."
+                  placeholder="Additional notes for testers..."
                   rows={3}
                 />
               </div>
 
               <div className="form-actions">
                 <button onClick={handleSaveElement} className="btn-save">
-                  💾 Opslaan
+                  💾 Save
                 </button>
                 <button onClick={handleSaveAndNext} className="btn-save-next">
-                  💾➕ Opslaan & Volgende
+                  💾➕ Save & Next
                 </button>
                 <button onClick={() => { setEditingElement(null); setIsAdding(false); }} className="btn-cancel">
-                  ❌ Annuleren
+                  ❌ Cancel
                 </button>
               </div>
             </div>
@@ -546,10 +847,10 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
 
         <div className="modal-footer">
           <button onClick={handleSaveAll} className="btn-primary">
-            ✅ Alles Opslaan & Sluiten
+            ✅ Save All & Close
           </button>
           <button onClick={onClose} className="btn-secondary">
-            Annuleren
+            Cancel
           </button>
         </div>
       </div>

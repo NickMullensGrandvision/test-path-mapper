@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Handle, Position } from 'reactflow'
 import './TestStepNode.css'
 
 interface TestStepNodeProps {
   data: {
     label: string
-    type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'flowTransition' | 'entryPoint'
+    type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'flowTransition' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error'
     endpointType?: 'success' | 'failure' | 'exit'
     flowReference?: string
     targetFlowId?: string
@@ -30,6 +30,11 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
   const [label, setLabel] = useState(data.label)
   const [showContextMenu, setShowContextMenu] = useState(false)
 
+  // Sync local label state with data.label (e.g. after revert or external rename)
+  useEffect(() => {
+    setLabel(data.label)
+  }, [data.label])
+
   const getIcon = () => {
     if (data.type === 'endpoint') {
       switch (data.endpointType) {
@@ -47,6 +52,10 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
       case 'decision': return '🔀'
       case 'subflow': return '📦'
       case 'flowTransition': return '🔗'
+      case 'systemAction': return '🖥️'
+      case 'externalService': return '🌐'
+      case 'eventAsync': return '⏳'
+      case 'error': return '🚨'
     }
   }
 
@@ -78,19 +87,21 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
   }
 
   return (
-    <div className={`test-step-node type-${data.type}`} onContextMenu={handleContextMenu} onClick={() => setShowContextMenu(false)}>
-      {/* Input handles - all nodes except start */}
+    <div className={`test-step-node type-${data.type}`} onContextMenu={handleContextMenu}>
+      {/* Target handles (input) - all sides - all nodes except start */}
       {data.type !== 'start' && (
         <>
           <Handle type="target" position={Position.Top} id="target-top" />
+          <Handle type="target" position={Position.Bottom} id="target-bottom" />
           <Handle type="target" position={Position.Left} id="target-left" style={{ top: '50%' }} />
           <Handle type="target" position={Position.Right} id="target-right" style={{ top: '50%' }} />
         </>
       )}
-      
-      {/* Output handles - all nodes except endpoints */}
+
+      {/* Source handles (output) - all sides - all nodes except endpoints */}
       {data.type !== 'endpoint' && (
         <>
+          <Handle type="source" position={Position.Top} id="source-top" />
           <Handle type="source" position={Position.Bottom} id="source-bottom" />
           <Handle type="source" position={Position.Left} id="source-left" style={{ top: '50%' }} />
           <Handle type="source" position={Position.Right} id="source-right" style={{ top: '50%' }} />

@@ -3,7 +3,7 @@ import { TestPath } from '../App'
 import { PageElement, PageElementEditor } from './PageElementEditor'
 import './NodeLibrary.css'
 
-// Interface voor extension recording import
+// Interface for extension recording import
 export interface RecordedPage {
   url: string
   title: string
@@ -31,15 +31,15 @@ export interface NodeTemplate {
   type: 'page'
   description?: string
   url?: string
-  screenshot?: string              // Base64 screenshot van extension recording
+  screenshot?: string              // Base64 screenshot from extension recording
   pageNotes?: string
   elements?: PageElement[]
-  recordedAt?: Date                // Wanneer opgenomen via extension
+  recordedAt?: Date                // When recorded via extension
   createdAt: Date
 }
 
 interface NodeLibraryProps {
-  onAddTemplate: (template: NodeTemplate) => void
+  onAddTemplate: (template: NodeTemplate, oldLabel?: string) => void
   onDeleteTemplate: (id: string) => void
   templates: NodeTemplate[]
   testPaths?: TestPath[]
@@ -49,13 +49,14 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
   const [newLabel, setNewLabel] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [editingTemplate, setEditingTemplate] = useState<NodeTemplate | null>(null)
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Find which paths use this template
   const getPathsUsingTemplate = (templateLabel: string) => {
     return testPaths.filter(path => 
       path.steps.some(step => step.type === 'page' && step.label === templateLabel)
-    )
+    );
   }
 
   // Import recorded page from extension JSON
@@ -67,7 +68,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
     reader.onload = (e) => {
       try {
         const data: RecordedPage = JSON.parse(e.target?.result as string)
-        
+
         // Map extension element types to PageElement types
         const mapElementType = (type: string): PageElement['type'] => {
           const typeMap: Record<string, PageElement['type']> = {
@@ -131,7 +132,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
         // Create NodeTemplate from recording
         const template: NodeTemplate = {
           id: `recorded_${Date.now()}`,
-          label: data.title || 'Opgenomen Pagina',
+          label: data.title || 'Recorded Page',
           type: 'page',
           url: data.url,
           screenshot: data.screenshot,
@@ -141,14 +142,14 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
         }
 
         onAddTemplate(template)
-        alert(`✅ Pagina "${template.label}" geïmporteerd met ${elements.length} elementen!`)
-        
+        alert(`Page "${template.label}" imported with ${elements.length} elements!`)
+
         // Reset file input
         if (fileInputRef.current) {
           fileInputRef.current.value = ''
         }
       } catch (error) {
-        alert(`❌ Fout bij importeren: ${error}`)
+        alert(`Error importing: ${error}`)
       }
     }
     reader.readAsText(file)
@@ -156,7 +157,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
 
   const handleAddTemplate = () => {
     if (!newLabel.trim()) {
-      alert('Geef een naam aan de pagina!')
+      alert('Please enter a page name!')
       return
     }
 
@@ -171,40 +172,33 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
     onAddTemplate(template)
     setNewLabel('')
     setNewDescription('')
-    alert(`Pagina "${template.label}" toegevoegd aan bibliotheek!`)
+    alert(`Page "${template.label}" added to library!`)
   }
 
   return (
     <div className="node-library">
-      <div className="library-header">
-        <h2>📄 Pagina Bibliotheek</h2>
-        <p>Maak herbruikbare pagina's die je snel kunt toevoegen aan je flows</p>
-      </div>
-
-      <div className="add-template-section">
-        <h3>➕ Nieuwe pagina toevoegen</h3>
-        <div className="template-form">
+      {/* Sidebar with actions on the left */}
+      <div className="library-sidebar">
+        <div className="sidebar-section">
+          <h3>New page:</h3>
           <input
             type="text"
-            placeholder="Naam van de pagina..."
+            placeholder="Name..."
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            className="template-input"
+            className="sidebar-input"
           />
           <input
             type="text"
-            placeholder="Beschrijving (optioneel)..."
+            placeholder="Description..."
             value={newDescription}
             onChange={(e) => setNewDescription(e.target.value)}
-            className="template-input"
+            className="sidebar-input"
           />
-          <button onClick={handleAddTemplate} className="btn-add">
-            ➕ Toevoegen
-          </button>
+          <button onClick={handleAddTemplate} className="btn-add">➕ Add</button>
         </div>
-
-        {/* Extension Import */}
-        <div className="import-section">
+        <div className="sidebar-section">
+          <h3>Import:</h3>
           <input
             ref={fileInputRef}
             type="file"
@@ -213,147 +207,197 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
             style={{ display: 'none' }}
             id="recording-import"
           />
-          <button 
+          <button
             className="btn-import"
             onClick={() => fileInputRef.current?.click()}
-            title="Importeer opname van browser extension"
+            title="Import page recording from browser extension"
           >
-            📥 Importeer Extension Recording
+            📥 Import Recording
           </button>
         </div>
+        <div className="sidebar-section">
+          <h3>Selection:</h3>
+          <button
+            className="btn-edit"
+            disabled={!selectedTemplateId}
+            onClick={() => {
+              const t = templates.find(t => t.id === selectedTemplateId)
+              if (t) setEditingTemplate(t)
+            }}
+          >
+            ✏️ Edit
+          </button>
+          <button
+            className="btn-use"
+            disabled={!selectedTemplateId}
+            onClick={() => {
+              const t = templates.find(t => t.id === selectedTemplateId)
+              if (t) {
+                const newTemplate = {
+                  ...t,
+                  id: `template_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+                  label: `Copy of ${t.label}`,
+                  createdAt: new Date()
+                }
+                onAddTemplate(newTemplate)
+                alert(`Copy created: ${newTemplate.label}`)
+              }
+            }}
+          >
+            📋 Duplicate
+          </button>
+          <button
+            className="btn-delete-small"
+            disabled={!selectedTemplateId}
+            onClick={() => {
+              const t = templates.find(t => t.id === selectedTemplateId)
+              if (t && confirm(`Delete page "${t.label}"?`)) {
+                onDeleteTemplate(t.id)
+                setSelectedTemplateId(null)
+              }
+            }}
+          >
+            🗑️ Delete
+          </button>
+          <span className="selection-count">
+            {selectedTemplateId ? templates.find(t => t.id === selectedTemplateId)?.label || '' : 'No selection'}
+          </span>
+        </div>
       </div>
-
-      <div className="templates-section">
-        <h3>📚 Beschikbare pagina's ({templates.length})</h3>
-        
-        {templates.length === 0 ? (
-          <div className="empty-state">
-            <p>Nog geen pagina's in de bibliotheek</p>
-            <p>💡 Voeg hierboven je eerste pagina toe</p>
-          </div>
-        ) : (
-          <div className="templates-grid">
-            {templates.map((template) => {
-              const usedInPaths = getPathsUsingTemplate(template.label)
-              return (
-                <div key={template.id} className="template-card">
-                  <div className="template-header">
-                    <span className="template-icon">📄</span>
-                    <h4>{template.label}</h4>
-                  </div>
-                  
-                  {template.description && (
-                    <p className="template-description">{template.description}</p>
-                  )}
-                  
-                  {template.url && (
-                    <div className="template-url">
-                      <strong>🌐 URL:</strong> <code>{template.url}</code>
-                    </div>
-                  )}
-                  
-                  {template.pageNotes && (
-                    <div className="template-page-notes">
-                      <strong>📝 Notities:</strong> {template.pageNotes}
-                    </div>
-                  )}
-                  
-                  {template.elements && template.elements.length > 0 && (
-                    <div className="template-elements">
-                      <strong>🔧 Elementen ({template.elements.length}):</strong>
-                      <ul>
-                        {template.elements.slice(0, 3).map(element => (
-                          <li key={element.id}>
-                            {element.name} 
-                            <span className="element-type-badge">{element.type}</span>
-                            {element.requirementType === 'required' && <span className="req-badge req-required">!</span>}
-                            {element.requirementType === 'conditional' && <span className="req-badge req-conditional">?</span>}
-                          </li>
-                        ))}
-                        {template.elements.length > 3 && (
-                          <li className="more-elements">... en {template.elements.length - 3} meer</li>
-                        )}
-                      </ul>
-                    </div>
-                  )}
-                  
-                  <div className="template-meta">
-                    <span className="template-type">page</span>
-                    <span className="usage-count" title="Gebruikt in aantal flows">
-                      🔗 {usedInPaths.length}
-                    </span>
-                  </div>
-
-                  {usedInPaths.length > 0 && (
-                    <div className="used-in-paths">
-                      <strong>Gebruikt in:</strong>
-                      <ul>
-                        {usedInPaths.map(path => (
-                          <li key={path.id}>{path.name}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  
-                  <div className="template-actions">
-                    <button 
-                      className="btn-edit"
-                      onClick={() => setEditingTemplate(template)}
-                      title="Bewerk pagina details en elementen"
+      {/* Main content with page list in the center */}
+      <div className="library-main">
+        <div className="library-header">
+          <h2>📄 Page Library</h2>
+          <p>Create reusable pages you can quickly add to your flows</p>
+        </div>
+        <div className="templates-section">
+          <h3>📚 Available pages ({templates.length})</h3>
+          {templates.length === 0 ? (
+            <div className="empty-state">
+              <p>No pages in the library yet</p>
+              <p>💡 Add your first page on the left</p>
+            </div>
+          ) : (
+            <div className="library-pages-list">
+              <div className="templates-grid">
+                {templates.map((template) => {
+                  const usedInPaths = getPathsUsingTemplate(template.label)
+                  const isSelected = selectedTemplateId === template.id
+                  return (
+                    <div
+                      key={template.id}
+                      className={`template-card${isSelected ? ' selected' : ''}`}
+                      tabIndex={0}
+                      onClick={() => setSelectedTemplateId(template.id)}
+                      onKeyDown={e => { if (e.key === 'Enter') setSelectedTemplateId(template.id) }}
+                      style={{ cursor: 'pointer', border: isSelected ? '2px solid #007bff' : undefined }}
                     >
-                      ✏️ Bewerk
-                    </button>
-                    <button 
-                      className="btn-use"
-                      onClick={() => {
-                        navigator.clipboard.writeText(JSON.stringify({
-                          label: template.label,
-                          type: template.type,
-                          description: template.description
-                        }))
-                        alert(`"${template.label}" gekopieerd! Gebruik Ctrl+V in Flow Builder.`)
-                      }}
-                    >
-                      📋 Kopieer
-                    </button>
-                    <button 
-                      className="btn-delete-small"
-                      onClick={() => {
-                        if (confirm(`Pagina "${template.label}" verwijderen?`)) {
-                          onDeleteTemplate(template.id)
-                        }
-                      }}
-                    >
-                      🗑️
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+                      <div className="template-header">
+                        <span className="template-icon">📄</span>
+                        <h4>{template.label}</h4>
+                      </div>
+                      {template.description && (
+                        <p className="template-description">{template.description}</p>
+                      )}
+                      {template.url && (
+                        <div className="template-url">
+                          <strong>🌐 URL:</strong> <code>{template.url}</code>
+                        </div>
+                      )}
+                      {template.pageNotes && (
+                        <div className="template-page-notes">
+                          <strong>📝 Notes:</strong> {template.pageNotes}
+                        </div>
+                      )}
+                      {template.elements && template.elements.length > 0 && (
+                        <div className="template-elements">
+                          <strong>🔧 Elements ({template.elements.length}):</strong>
+                          <div className="element-table" role="table" aria-label="Elements overview">
+                            <div className="element-row element-header" role="row">
+                              <div className="element-col element-col-name" role="columnheader">Name</div>
+                              <div className="element-col element-col-type" role="columnheader">Type</div>
+                              <div className="element-col element-col-status" role="columnheader">Status</div>
+                            </div>
+                            {template.elements.map(element => (
+                              <div className="element-row" role="row" key={element.id}>
+                                <div className="element-col element-col-name" role="cell">
+                                  <span
+                                    className="element-label-ellipsis"
+                                    title={element.name}
+                                    tabIndex={0}
+                                    aria-label={element.name}
+                                  >
+                                    {element.name}
+                                  </span>
+                                </div>
+                                <div className="element-col element-col-type" role="cell">
+                                  <span className="element-type-badge">{element.type}</span>
+                                </div>
+                                <div className="element-col element-col-status" role="cell">
+                                  {element.requirementType === 'required' && (
+                                    <span className="req-badge req-required" aria-label="Required" title="Required">🔴</span>
+                                  )}
+                                  {element.requirementType === 'conditional' && (
+                                    <span className="req-badge req-conditional" aria-label="Conditional" title="Conditional">🟡</span>
+                                  )}
+                                  {element.requirementType === 'optional' && (
+                                    <span className="req-badge req-optional" aria-label="Optional" title="Optional">🔵</span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div className="template-meta">
+                        <span className="template-type">page</span>
+                        <span className="usage-count" title="Used in flows">
+                          🔗 {usedInPaths.length}
+                        </span>
+                      </div>
+                      {usedInPaths.length > 0 && (
+                        <div className="used-in-paths">
+                          <strong>Used in:</strong>
+                          <ul>
+                            {usedInPaths.map(path => (
+                              <li key={path.id}>{path.name}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        {/* Page Element Editor Modal */}
+        {editingTemplate && (
+          <PageElementEditor
+            pageName={editingTemplate.label}
+            elements={editingTemplate.elements || []}
+            pageUrl={editingTemplate.url || ''}
+            pageNotes={editingTemplate.pageNotes || ''}
+            onSave={(elements, pageUrl, pageNotes, newLabel) => {
+              const oldLabel = editingTemplate.label;
+              const updatedTemplate: NodeTemplate = {
+                ...editingTemplate,
+                label: newLabel?.trim() || editingTemplate.label,
+                elements,
+                url: pageUrl,
+                pageNotes: pageNotes
+              }
+              // Pass old label for sync
+              onAddTemplate(updatedTemplate, oldLabel)
+              setEditingTemplate(null)
+            }}
+            onClose={() => setEditingTemplate(null)}
+          />
         )}
       </div>
-
-      {/* Page Element Editor Modal */}
-      {editingTemplate && (
-        <PageElementEditor
-          pageName={editingTemplate.label}
-          elements={editingTemplate.elements || []}
-          pageUrl={editingTemplate.url || ''}
-          pageNotes={editingTemplate.pageNotes || ''}
-          onSave={(elements, pageUrl, pageNotes) => {
-            const updatedTemplate: NodeTemplate = {
-              ...editingTemplate,
-              elements,
-              url: pageUrl,
-              pageNotes: pageNotes
-            }
-            onAddTemplate(updatedTemplate)
-            setEditingTemplate(null)
-          }}
-          onClose={() => setEditingTemplate(null)}
-        />
-      )}
     </div>
   )
+
+
 }

@@ -42,6 +42,26 @@
   background: rgba(194, 24, 91, 0.08);
 }
 
+.test-step-node.type-systemAction {
+  border-color: var(--node-system-action, #5c6bc0);
+  background: rgba(92, 107, 192, 0.08);
+}
+
+.test-step-node.type-externalService {
+  border-color: var(--node-external-service, #00897b);
+  background: rgba(0, 137, 123, 0.08);
+}
+
+.test-step-node.type-eventAsync {
+  border-color: var(--node-event-async, #f9a825);
+  background: rgba(249, 168, 37, 0.08);
+}
+
+.test-step-node.type-error {
+  border-color: var(--node-error, #e53935);
+  background: rgba(229, 57, 53, 0.08);
+}
+
 .node-header {
   display: flex;
   align-items: center;

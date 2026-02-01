@@ -53,6 +53,10 @@
   --node-transition: #d84315;
   --node-start: #388e3c;
   --node-entry: #c2185b;
+  --node-system-action: #5c6bc0;
+  --node-external-service: #00897b;
+  --node-event-async: #f9a825;
+  --node-error: #e53935;
   
   /* Focus ring */
   --focus-ring: 0 0 0 3px rgba(0, 102, 204, 0.4);

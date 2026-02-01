@@ -78,6 +78,15 @@ function MetricsDashboard({ paths }: MetricsDashboardProps) {
                   {type === 'page' && '📄 Pagina'}
                   {type === 'action' && '⚡ Actie'}
                   {type === 'decision' && '🔀 Beslissing'}
+                  {type === 'systemAction' && '🖥️ System Action'}
+                  {type === 'externalService' && '🌐 External Service'}
+                  {type === 'eventAsync' && '⏳ Event / Async'}
+                  {type === 'error' && '🚨 Error'}
+                  {type === 'start' && '🟢 Start'}
+                  {type === 'endpoint' && '🏁 Eindpunt'}
+                  {type === 'subflow' && '📦 Subflow'}
+                  {type === 'flowTransition' && '🔗 Flow Transitie'}
+                  {type === 'entryPoint' && '🎯 Entry Point'}
                 </div>
                 <div className="chart-bar-container">
                   <div 
