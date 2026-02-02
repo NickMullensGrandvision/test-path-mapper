@@ -5,18 +5,42 @@ export interface ErrorScenario {
   id: string
   condition: string // When does this error occur?
   message: string   // What is the error message?
+  errorCode?: string // Machine-readable error code (e.g. 'ERR_REQUIRED')
+  type?: 'process' | 'field' // Default: 'process'. 'field' = generated from validation rules
 }
 
 export interface SuccessScenario {
   id: string
   condition: string // When is this successful?
   result: string    // What happens then?
+  type?: 'outcome' | 'field' // Default: 'outcome'. 'field' = field-level success
 }
 
 export interface ConditionalScenario {
   id: string
   condition: string // When does this field become required?
   reason: string    // Why is it required then?
+}
+
+// Schema v2: Page conditions & validation sets
+export interface ConditionExpr {
+  id: string
+  expression: string    // Condition expression, e.g. "customerType === 'business'"
+  description?: string  // Human-readable description
+}
+
+export interface ValidationRule {
+  id: string
+  type: 'required' | 'minLength' | 'maxLength' | 'pattern' | 'min' | 'max' | 'custom'
+  value?: string | number
+  errorCode?: string
+  message?: string
+}
+
+export interface ValidationSet {
+  id: string
+  name: string
+  rules: ValidationRule[]
 }
 
 export interface PageElement {
@@ -44,6 +68,11 @@ export interface PageElement {
   successScenarios?: SuccessScenario[]
   successBehavior?: string
   notes?: string
+  // Schema v2: conditions & validation sets
+  requiredWhen?: ConditionExpr[]
+  visibleWhen?: ConditionExpr[]
+  enabledWhen?: ConditionExpr[]
+  validationSetId?: string
 }
 
 interface PageElementEditorProps {
@@ -51,15 +80,16 @@ interface PageElementEditorProps {
   elements: PageElement[]
   pageUrl?: string
   pageNotes?: string
+  validationSets?: ValidationSet[]
   onSave: (elements: PageElement[], pageUrl?: string, pageNotes?: string, newLabel?: string) => void
   onClose: () => void
 }
 
-export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes = '', onSave, onClose }: PageElementEditorProps) {
+export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes = '', validationSets = [], onSave, onClose }: PageElementEditorProps) {
   const [localElements, setLocalElements] = useState<PageElement[]>(elements)
   const [editingElement, setEditingElement] = useState<PageElement | null>(null)
   const [isAdding, setIsAdding] = useState(false)
-  const [editingError, setEditingError] = useState<{ condition: string; message: string } | null>(null)
+  const [editingError, setEditingError] = useState<{ condition: string; message: string; errorCode: string } | null>(null)
   const [isAddingError, setIsAddingError] = useState(false)
   const [editingSuccess, setEditingSuccess] = useState<{ condition: string; result: string } | null>(null)
   const [isAddingSuccess, setIsAddingSuccess] = useState(false)
@@ -68,6 +98,9 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
   const [localPageUrl, setLocalPageUrl] = useState(pageUrl)
   const [localPageNotes, setLocalPageNotes] = useState(pageNotes)
   const [localLabel, setLocalLabel] = useState(pageName)
+  // State for new condition editors
+  const [editingCondition, setEditingCondition] = useState<{ expression: string; description: string } | null>(null)
+  const [isAddingConditionFor, setIsAddingConditionFor] = useState<'visibleWhen' | 'enabledWhen' | 'requiredWhen' | null>(null)
 
   const elementTypes = [
     { value: 'input', label: '📝 Input Field', icon: '📝' },
@@ -136,6 +169,23 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     setIsAdding(true)
   }
 
+  const normalizeScenarioTypes = (element: PageElement): PageElement => {
+    const normalized = { ...element }
+    if (normalized.errorScenarios) {
+      normalized.errorScenarios = normalized.errorScenarios.map(es => ({
+        ...es,
+        type: es.type || 'process' as const,
+      }))
+    }
+    if (normalized.successScenarios) {
+      normalized.successScenarios = normalized.successScenarios.map(ss => ({
+        ...ss,
+        type: ss.type || 'outcome' as const,
+      }))
+    }
+    return normalized
+  }
+
   const handleSaveElement = () => {
     if (!editingElement) return
 
@@ -144,12 +194,13 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       return
     }
 
+    const normalizedElement = normalizeScenarioTypes(editingElement)
     let updatedElements: PageElement[]
     if (isAdding) {
-      updatedElements = [...localElements, editingElement]
+      updatedElements = [...localElements, normalizedElement]
     } else {
       updatedElements = localElements.map(el =>
-        el.id === editingElement.id ? editingElement : el
+        el.id === normalizedElement.id ? normalizedElement : el
       )
     }
 
@@ -169,12 +220,13 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
       return
     }
 
+    const normalizedElement = normalizeScenarioTypes(editingElement)
     let updatedElements: PageElement[]
     if (isAdding) {
-      updatedElements = [...localElements, editingElement]
+      updatedElements = [...localElements, normalizedElement]
     } else {
       updatedElements = localElements.map(el =>
-        el.id === editingElement.id ? editingElement : el
+        el.id === normalizedElement.id ? normalizedElement : el
       )
     }
 
@@ -209,7 +261,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
   }
 
   const handleAddErrorScenario = () => {
-    setEditingError({ condition: '', message: '' })
+    setEditingError({ condition: '', message: '', errorCode: '' })
     setIsAddingError(true)
   }
 
@@ -224,7 +276,9 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     const newError: ErrorScenario = {
       id: `error_${Date.now()}`,
       condition: editingError.condition,
-      message: editingError.message
+      message: editingError.message,
+      errorCode: editingError.errorCode?.trim() || undefined,
+      type: 'process',
     }
 
     const currentErrors = editingElement.errorScenarios || []
@@ -261,7 +315,8 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     const newSuccess: SuccessScenario = {
       id: `success_${Date.now()}`,
       condition: editingSuccess.condition,
-      result: editingSuccess.result
+      result: editingSuccess.result,
+      type: 'outcome',
     }
 
     const currentSuccesses = editingElement.successScenarios || []
@@ -316,6 +371,40 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     setEditingElement({
       ...editingElement,
       conditionalScenarios: (editingElement.conditionalScenarios || []).filter(c => c.id !== conditionalId)
+    })
+  }
+
+  // --- Condition expression handlers (visibleWhen, enabledWhen, requiredWhen) ---
+  const handleAddCondition = (field: 'visibleWhen' | 'enabledWhen' | 'requiredWhen') => {
+    setEditingCondition({ expression: '', description: '' })
+    setIsAddingConditionFor(field)
+  }
+
+  const handleSaveCondition = () => {
+    if (!editingCondition || !editingElement || !isAddingConditionFor) return
+    if (!editingCondition.expression.trim()) {
+      alert('Expression is required!')
+      return
+    }
+    const newCond: ConditionExpr = {
+      id: `cond_${Date.now()}`,
+      expression: editingCondition.expression,
+      description: editingCondition.description || undefined,
+    }
+    const current = editingElement[isAddingConditionFor] || []
+    setEditingElement({
+      ...editingElement,
+      [isAddingConditionFor]: [...current, newCond],
+    })
+    setEditingCondition(null)
+    setIsAddingConditionFor(null)
+  }
+
+  const handleDeleteCondition = (field: 'visibleWhen' | 'enabledWhen' | 'requiredWhen', condId: string) => {
+    if (!editingElement) return
+    setEditingElement({
+      ...editingElement,
+      [field]: (editingElement[field] || []).filter((c: ConditionExpr) => c.id !== condId),
     })
   }
 
@@ -447,36 +536,70 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                               </ul>
                             </div>
                           )}
-                          {element.errorScenarios && element.errorScenarios.length > 0 && (
-                            <div className="error-scenarios-summary">
-                              <strong>❌ Errors ({element.errorScenarios.length}):</strong>
-                              <ul>
-                                {element.errorScenarios.slice(0, 2).map(err => (
-                                  <li key={err.id}>
-                                    <em>{err.condition}:</em> {err.message}
-                                  </li>
-                                ))}
-                                {element.errorScenarios.length > 2 && (
-                                  <li className="more-errors">... and {element.errorScenarios.length - 2} more</li>
-                                )}
-                              </ul>
-                            </div>
-                          )}
-                          {element.successScenarios && element.successScenarios.length > 0 && (
-                            <div className="success-scenarios-summary">
-                              <strong>✅ Success ({element.successScenarios.length}):</strong>
-                              <ul>
-                                {element.successScenarios.slice(0, 2).map(suc => (
-                                  <li key={suc.id}>
-                                    <em>{suc.condition}:</em> {suc.result}
-                                  </li>
-                                ))}
-                                {element.successScenarios.length > 2 && (
-                                  <li className="more-successes">... and {element.successScenarios.length - 2} more</li>
-                                )}
-                              </ul>
-                            </div>
-                          )}
+                          {(() => {
+                            const processErrors = (element.errorScenarios || []).filter(e => (e.type || 'process') !== 'field')
+                            return processErrors.length > 0 ? (
+                              <div className="error-scenarios-summary">
+                                <strong>⚠️ Process Errors ({processErrors.length}):</strong>
+                                <ul>
+                                  {processErrors.slice(0, 2).map(err => (
+                                    <li key={err.id}>
+                                      <em>{err.condition}:</em> {err.message}
+                                    </li>
+                                  ))}
+                                  {processErrors.length > 2 && (
+                                    <li className="more-errors">... and {processErrors.length - 2} more</li>
+                                  )}
+                                </ul>
+                              </div>
+                            ) : null
+                          })()}
+                          {(() => {
+                            const outcomes = (element.successScenarios || []).filter(s => (s.type || 'outcome') !== 'field')
+                            return outcomes.length > 0 ? (
+                              <div className="success-scenarios-summary">
+                                <strong>✅ Outcomes ({outcomes.length}):</strong>
+                                <ul>
+                                  {outcomes.slice(0, 2).map(suc => (
+                                    <li key={suc.id}>
+                                      <em>{suc.condition}:</em> {suc.result}
+                                    </li>
+                                  ))}
+                                  {outcomes.length > 2 && (
+                                    <li className="more-successes">... and {outcomes.length - 2} more</li>
+                                  )}
+                                </ul>
+                              </div>
+                            ) : null
+                          })()}
+                          {/* Legacy detection: old error scenarios that look like field validations */}
+                          {(() => {
+                            const fieldKeywords = /required|empty|verplicht|format|pattern|patroon|length|lengte|minimum|maximum|invalid|ongeldig/i
+                            const legacyFieldErrors = (element.errorScenarios || []).filter(
+                              e => !e.type && fieldKeywords.test(e.condition + ' ' + e.message)
+                            )
+                            return legacyFieldErrors.length > 0 ? (
+                              <div className="legacy-field-errors">
+                                <span className="legacy-badge">Legacy</span>
+                                <span className="legacy-text">{legacyFieldErrors.length} error(s) may be field validations - review in editor</span>
+                              </div>
+                            ) : null
+                          })()}
+                          {/* Schema v2 condition badges */}
+                          <div className="condition-badges">
+                            {element.requiredWhen && element.requiredWhen.length > 0 && (
+                              <span className="condition-badge condition-badge-required" title={element.requiredWhen.map(c => c.expression).join(', ')}>🔶 Required when ({element.requiredWhen.length})</span>
+                            )}
+                            {element.visibleWhen && element.visibleWhen.length > 0 && (
+                              <span className="condition-badge condition-badge-visible" title={element.visibleWhen.map(c => c.expression).join(', ')}>👁️ Visible when ({element.visibleWhen.length})</span>
+                            )}
+                            {element.enabledWhen && element.enabledWhen.length > 0 && (
+                              <span className="condition-badge condition-badge-enabled" title={element.enabledWhen.map(c => c.expression).join(', ')}>🔓 Enabled when ({element.enabledWhen.length})</span>
+                            )}
+                            {element.validationSetId && (
+                              <span className="condition-badge condition-badge-validation" title={`Validation set: ${element.validationSetId}`}>🛡️ Validation set</span>
+                            )}
+                          </div>
                         </div>
                         <div className="element-actions">
                           <button onClick={() => { setEditingElement(element); setIsAdding(false); }} className="btn-edit-small">
@@ -702,35 +825,207 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                 </div>
               )}
 
+              {/* Required When (expression-based conditions) */}
               <div className="form-group">
-                <label>❌ Error Scenarios ({editingElement.errorScenarios?.length || 0})</label>
-                <div className="error-scenarios-list">
-                  {editingElement.errorScenarios && editingElement.errorScenarios.length > 0 ? (
-                    <div className="errors-grid">
-                      {editingElement.errorScenarios.map(error => (
-                        <div key={error.id} className="error-item">
-                          <div className="error-content">
-                            <strong>{error.condition}</strong>
-                            <p>{error.message}</p>
+                <label>🔶 Required When ({editingElement.requiredWhen?.length || 0})</label>
+                <div className="condition-list-section">
+                  {editingElement.requiredWhen && editingElement.requiredWhen.length > 0 ? (
+                    <div className="conditions-grid">
+                      {editingElement.requiredWhen.map(cond => (
+                        <div key={cond.id} className="condition-expr-item condition-required">
+                          <div className="condition-expr-content">
+                            <code>{cond.expression}</code>
+                            {cond.description && <p>{cond.description}</p>}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteError(error.id)}
-                            className="btn-delete-error"
-                            title="Delete error"
-                          >
-                            🗑️
-                          </button>
+                          <button type="button" onClick={() => handleDeleteCondition('requiredWhen', cond.id)} className="btn-delete-condition" title="Delete">🗑️</button>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No error scenarios added yet</p>
+                    <p className="condition-empty">No required-when conditions</p>
                   )}
+                  {isAddingConditionFor === 'requiredWhen' ? (
+                    <div className="condition-form">
+                      <input type="text" value={editingCondition?.expression || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, expression: e.target.value })} placeholder="Expression, e.g.: customerType === 'business'" className="condition-input" />
+                      <input type="text" value={editingCondition?.description || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, description: e.target.value })} placeholder="Description (optional)" className="condition-input" />
+                      <div className="condition-buttons">
+                        <button type="button" onClick={handleSaveCondition} className="btn-save-condition">✅ Add</button>
+                        <button type="button" onClick={() => { setEditingCondition(null); setIsAddingConditionFor(null); }} className="btn-cancel-condition">❌ Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => handleAddCondition('requiredWhen')} className="btn-add-condition btn-add-condition-required">➕ Add Required When</button>
+                  )}
+                </div>
+              </div>
+
+              {/* Visibility Section */}
+              <div className="form-group">
+                <label>👁️ Visible When ({editingElement.visibleWhen?.length || 0})</label>
+                <div className="condition-list-section">
+                  {editingElement.visibleWhen && editingElement.visibleWhen.length > 0 ? (
+                    <div className="conditions-grid">
+                      {editingElement.visibleWhen.map(cond => (
+                        <div key={cond.id} className="condition-expr-item condition-visible">
+                          <div className="condition-expr-content">
+                            <code>{cond.expression}</code>
+                            {cond.description && <p>{cond.description}</p>}
+                          </div>
+                          <button type="button" onClick={() => handleDeleteCondition('visibleWhen', cond.id)} className="btn-delete-condition" title="Delete">🗑️</button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="condition-empty">Always visible (no conditions)</p>
+                  )}
+                  {isAddingConditionFor === 'visibleWhen' ? (
+                    <div className="condition-form">
+                      <input type="text" value={editingCondition?.expression || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, expression: e.target.value })} placeholder="Expression, e.g.: accountType !== 'guest'" className="condition-input" />
+                      <input type="text" value={editingCondition?.description || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, description: e.target.value })} placeholder="Description (optional)" className="condition-input" />
+                      <div className="condition-buttons">
+                        <button type="button" onClick={handleSaveCondition} className="btn-save-condition">✅ Add</button>
+                        <button type="button" onClick={() => { setEditingCondition(null); setIsAddingConditionFor(null); }} className="btn-cancel-condition">❌ Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => handleAddCondition('visibleWhen')} className="btn-add-condition btn-add-condition-visible">➕ Add Visible When</button>
+                  )}
+                </div>
+              </div>
+
+              {/* Enabled When Section */}
+              <div className="form-group">
+                <label>🔓 Enabled When ({editingElement.enabledWhen?.length || 0})</label>
+                <div className="condition-list-section">
+                  {editingElement.enabledWhen && editingElement.enabledWhen.length > 0 ? (
+                    <div className="conditions-grid">
+                      {editingElement.enabledWhen.map(cond => (
+                        <div key={cond.id} className="condition-expr-item condition-enabled">
+                          <div className="condition-expr-content">
+                            <code>{cond.expression}</code>
+                            {cond.description && <p>{cond.description}</p>}
+                          </div>
+                          <button type="button" onClick={() => handleDeleteCondition('enabledWhen', cond.id)} className="btn-delete-condition" title="Delete">🗑️</button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="condition-empty">Always enabled (no conditions)</p>
+                  )}
+                  {isAddingConditionFor === 'enabledWhen' ? (
+                    <div className="condition-form">
+                      <input type="text" value={editingCondition?.expression || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, expression: e.target.value })} placeholder="Expression, e.g.: formStep >= 2" className="condition-input" />
+                      <input type="text" value={editingCondition?.description || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, description: e.target.value })} placeholder="Description (optional)" className="condition-input" />
+                      <div className="condition-buttons">
+                        <button type="button" onClick={handleSaveCondition} className="btn-save-condition">✅ Add</button>
+                        <button type="button" onClick={() => { setEditingCondition(null); setIsAddingConditionFor(null); }} className="btn-cancel-condition">❌ Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => handleAddCondition('enabledWhen')} className="btn-add-condition btn-add-condition-enabled">➕ Add Enabled When</button>
+                  )}
+                </div>
+              </div>
+
+              {/* Validation Set Section */}
+              <div className="form-group">
+                <label>🛡️ Validation Set</label>
+                <select
+                  value={editingElement.validationSetId || ''}
+                  onChange={(e) => setEditingElement({ ...editingElement, validationSetId: e.target.value || undefined })}
+                >
+                  <option value="">-- No validation set (use inline) --</option>
+                  {validationSets.map(vs => (
+                    <option key={vs.id} value={vs.id}>{vs.name} ({vs.rules.length} rules)</option>
+                  ))}
+                </select>
+                {editingElement.validationSetId && (() => {
+                  const vs = validationSets.find(v => v.id === editingElement.validationSetId)
+                  if (!vs) return <p className="condition-empty">Validation set not found</p>
+                  return (
+                    <div className="validation-set-preview">
+                      <strong>{vs.name}</strong>
+                      <div className="validation-rules-list">
+                        {vs.rules.map(rule => (
+                          <div key={rule.id} className="validation-rule-item">
+                            <span className="rule-type">{rule.type}</span>
+                            {rule.value !== undefined && <span className="rule-value">: {String(rule.value)}</span>}
+                            {rule.errorCode && <code className="rule-error-code">{rule.errorCode}</code>}
+                            {rule.message && <span className="rule-message">{rule.message}</span>}
+                          </div>
+                        ))}
+                      </div>
+                      {/* Field error expectations generated from validation rules */}
+                      <div className="field-error-expectations">
+                        <strong>Field Error Expectations</strong>
+                        <div className="field-errors-list">
+                          {vs.rules.map(rule => {
+                            const expectation = (() => {
+                              switch (rule.type) {
+                                case 'required': return `Field is empty or not filled in`
+                                case 'minLength': return `Input shorter than ${rule.value} characters`
+                                case 'maxLength': return `Input longer than ${rule.value} characters`
+                                case 'pattern': return `Input does not match pattern: ${rule.value}`
+                                case 'min': return `Value less than ${rule.value}`
+                                case 'max': return `Value greater than ${rule.value}`
+                                case 'custom': return rule.message || `Custom validation fails`
+                                default: return `Validation rule "${rule.type}" fails`
+                              }
+                            })()
+                            return (
+                              <div key={rule.id} className="field-error-item">
+                                <span className="field-error-condition">{expectation}</span>
+                                {rule.errorCode && <code className="error-code-badge">{rule.errorCode}</code>}
+                                <span className="field-error-message">{rule.message || '(no message defined)'}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+
+              <div className="form-group">
+                <label>⚠️ Process Errors ({(editingElement.errorScenarios || []).filter(e => (e.type || 'process') !== 'field').length})</label>
+                <small style={{ color: '#888', fontSize: '0.8rem', display: 'block', marginBottom: '6px' }}>Business/process-level errors only. Field validation errors are generated from Validation Sets.</small>
+                <div className="error-scenarios-list">
+                  {(() => {
+                    const processErrors = (editingElement.errorScenarios || []).filter(e => (e.type || 'process') !== 'field')
+                    return processErrors.length > 0 ? (
+                      <div className="errors-grid">
+                        {processErrors.map(error => {
+                          const fieldKeywords = /required|empty|verplicht|format|pattern|patroon|length|lengte|minimum|maximum|invalid|ongeldig/i
+                          const isLegacyField = !error.type && fieldKeywords.test(error.condition + ' ' + error.message)
+                          return (
+                            <div key={error.id} className={`error-item ${isLegacyField ? 'error-item-legacy' : ''}`}>
+                              <div className="error-content">
+                                <strong>{error.condition}</strong>
+                                {error.errorCode && <code className="error-code-badge">{error.errorCode}</code>}
+                                {isLegacyField && <span className="legacy-badge">Legacy - may be field validation</span>}
+                                <p>{error.message}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteError(error.id)}
+                                className="btn-delete-error"
+                                title="Delete error"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No process errors added yet</p>
+                    )
+                  })()}
 
                   {!isAddingError ? (
                     <button type="button" onClick={handleAddErrorScenario} className="btn-add-error">
-                      ➕ Add Error Scenario
+                      ➕ Add Process Error
                     </button>
                   ) : (
                     <div className="error-form">
@@ -738,14 +1033,21 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                         type="text"
                         value={editingError?.condition || ''}
                         onChange={(e) => setEditingError({ ...editingError!, condition: e.target.value })}
-                        placeholder="When does this error occur? E.g.: 'Field empty', 'Invalid format'"
+                        placeholder="When does this error occur? E.g.: 'Server timeout', 'Payment declined'"
+                        className="error-input"
+                      />
+                      <input
+                        type="text"
+                        value={editingError?.errorCode || ''}
+                        onChange={(e) => setEditingError({ ...editingError!, errorCode: e.target.value })}
+                        placeholder="Error code (optional), e.g.: 'ERR_TIMEOUT', 'ERR_PAYMENT'"
                         className="error-input"
                       />
                       <input
                         type="text"
                         value={editingError?.message || ''}
                         onChange={(e) => setEditingError({ ...editingError!, message: e.target.value })}
-                        placeholder="Error message, e.g.: 'This field is required'"
+                        placeholder="Error message, e.g.: 'Service unavailable, please try again'"
                         className="error-input"
                       />
                       <div className="error-buttons">
@@ -762,34 +1064,38 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
               </div>
 
               <div className="form-group">
-                <label>✅ Success Scenarios ({editingElement.successScenarios?.length || 0})</label>
+                <label>✅ Expected Outcomes ({(editingElement.successScenarios || []).filter(s => (s.type || 'outcome') !== 'field').length})</label>
+                <small style={{ color: '#888', fontSize: '0.8rem', display: 'block', marginBottom: '6px' }}>Process-level expected outcomes. Field-level successes are derived from validation rules.</small>
                 <div className="success-scenarios-list">
-                  {editingElement.successScenarios && editingElement.successScenarios.length > 0 ? (
-                    <div className="successes-grid">
-                      {editingElement.successScenarios.map(success => (
-                        <div key={success.id} className="success-item">
-                          <div className="success-content">
-                            <strong>{success.condition}</strong>
-                            <p>{success.result}</p>
+                  {(() => {
+                    const outcomes = (editingElement.successScenarios || []).filter(s => (s.type || 'outcome') !== 'field')
+                    return outcomes.length > 0 ? (
+                      <div className="successes-grid">
+                        {outcomes.map(success => (
+                          <div key={success.id} className="success-item">
+                            <div className="success-content">
+                              <strong>{success.condition}</strong>
+                              <p>{success.result}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSuccess(success.id)}
+                              className="btn-delete-success"
+                              title="Delete outcome"
+                            >
+                              🗑️
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSuccess(success.id)}
-                            className="btn-delete-success"
-                            title="Delete success scenario"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No success scenarios added yet</p>
-                  )}
+                        ))}
+                      </div>
+                    ) : (
+                      <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No expected outcomes added yet</p>
+                    )
+                  })()}
 
                   {!isAddingSuccess ? (
                     <button type="button" onClick={handleAddSuccessScenario} className="btn-add-success">
-                      ➕ Add Success Scenario
+                      ➕ Add Expected Outcome
                     </button>
                   ) : (
                     <div className="success-form">
@@ -797,14 +1103,14 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                         type="text"
                         value={editingSuccess?.condition || ''}
                         onChange={(e) => setEditingSuccess({ ...editingSuccess!, condition: e.target.value })}
-                        placeholder="When is this successful? E.g.: 'Valid email entered'"
+                        placeholder="When is this successful? E.g.: 'Form submitted correctly'"
                         className="success-input"
                       />
                       <input
                         type="text"
                         value={editingSuccess?.result || ''}
                         onChange={(e) => setEditingSuccess({ ...editingSuccess!, result: e.target.value })}
-                        placeholder="What happens? E.g.: 'Green checkmark appears', 'Navigate to dashboard'"
+                        placeholder="What happens? E.g.: 'Redirect to dashboard', 'Confirmation shown'"
                         className="success-input"
                       />
                       <div className="success-buttons">

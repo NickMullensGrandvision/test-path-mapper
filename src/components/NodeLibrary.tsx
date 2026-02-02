@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { TestPath } from '../App'
-import { PageElement, PageElementEditor } from './PageElementEditor'
+import { PageElement, PageElementEditor, type ValidationSet, type ValidationRule } from './PageElementEditor'
+import { exportPageDataToExcel, importPageConditionsFromExcel } from '../utils/excelImport'
 import './NodeLibrary.css'
 
 // Interface for extension recording import
@@ -43,14 +44,26 @@ interface NodeLibraryProps {
   onDeleteTemplate: (id: string) => void
   templates: NodeTemplate[]
   testPaths?: TestPath[]
+  validationSets?: ValidationSet[]
+  onAddValidationSet?: (vs: ValidationSet) => void
+  onDeleteValidationSet?: (id: string) => void
 }
 
-export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPaths = [] }: NodeLibraryProps) {
+export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPaths = [], validationSets = [], onAddValidationSet, onDeleteValidationSet }: NodeLibraryProps) {
   const [newLabel, setNewLabel] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [editingTemplate, setEditingTemplate] = useState<NodeTemplate | null>(null)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const pageDataImportRef = useRef<HTMLInputElement>(null)
+  // Validation set management state
+  const [showVsManager, setShowVsManager] = useState(false)
+  const [editingVs, setEditingVs] = useState<ValidationSet | null>(null)
+  const [newVsName, setNewVsName] = useState('')
+  const [newRuleType, setNewRuleType] = useState<ValidationRule['type']>('required')
+  const [newRuleValue, setNewRuleValue] = useState('')
+  const [newRuleErrorCode, setNewRuleErrorCode] = useState('')
+  const [newRuleMessage, setNewRuleMessage] = useState('')
 
   // Find which paths use this template
   const getPathsUsingTemplate = (templateLabel: string) => {
@@ -198,7 +211,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
           <button onClick={handleAddTemplate} className="btn-add">➕ Add</button>
         </div>
         <div className="sidebar-section">
-          <h3>Import:</h3>
+          <h3>Import / Export:</h3>
           <input
             ref={fileInputRef}
             type="file"
@@ -213,6 +226,40 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
             title="Import page recording from browser extension"
           >
             📥 Import Recording
+          </button>
+          <button
+            className="btn-import"
+            onClick={() => exportPageDataToExcel(templates, validationSets)}
+            title="Export all page data to Excel (elements, conditions, validation sets)"
+          >
+            📤 Export Page Data
+          </button>
+          <input
+            ref={pageDataImportRef}
+            type="file"
+            accept=".xlsx,.xls"
+            onChange={async (event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              try {
+                const result = await importPageConditionsFromExcel(file, templates)
+                result.templates.forEach(t => onAddTemplate(t))
+                result.validationSets.forEach(vs => onAddValidationSet?.(vs))
+                alert(`Imported conditions for ${result.templates.length} templates and ${result.validationSets.length} validation sets`)
+              } catch (error) {
+                alert(`Import error: ${error}`)
+              }
+              if (pageDataImportRef.current) pageDataImportRef.current.value = ''
+            }}
+            style={{ display: 'none' }}
+            id="page-data-import"
+          />
+          <button
+            className="btn-import"
+            onClick={() => pageDataImportRef.current?.click()}
+            title="Import page conditions and validation sets from Excel"
+          >
+            📥 Import Page Data
           </button>
         </div>
         <div className="sidebar-section">
@@ -372,6 +419,150 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
             </div>
           )}
         </div>
+        {/* Validation Sets Section */}
+        <div className="templates-section" style={{ marginTop: '24px' }}>
+          <h3>
+            🛡️ Validation Sets ({validationSets.length})
+            <button
+              onClick={() => setShowVsManager(!showVsManager)}
+              style={{ marginLeft: '12px', fontSize: '0.85rem', padding: '4px 12px', background: '#7b1fa2', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+            >
+              {showVsManager ? 'Hide' : 'Manage'}
+            </button>
+          </h3>
+          {showVsManager && (
+            <div className="vs-manager">
+              {/* Create new validation set */}
+              <div className="vs-create-form">
+                <input
+                  type="text"
+                  placeholder="New validation set name..."
+                  value={newVsName}
+                  onChange={(e) => setNewVsName(e.target.value)}
+                  className="sidebar-input"
+                  style={{ marginBottom: '8px' }}
+                />
+                <button
+                  onClick={() => {
+                    if (!newVsName.trim()) { alert('Name is required!'); return }
+                    const vs: ValidationSet = {
+                      id: `vs_${Date.now()}`,
+                      name: newVsName.trim(),
+                      rules: [],
+                    }
+                    onAddValidationSet?.(vs)
+                    setNewVsName('')
+                    setEditingVs(vs)
+                  }}
+                  className="btn-add"
+                  style={{ marginBottom: '16px' }}
+                >
+                  ➕ New Validation Set
+                </button>
+              </div>
+
+              {/* List existing validation sets */}
+              {validationSets.length === 0 ? (
+                <p style={{ color: '#999', fontSize: '0.9rem' }}>No validation sets yet. Create one above.</p>
+              ) : (
+                <div className="vs-list">
+                  {validationSets.map(vs => (
+                    <div key={vs.id} className={`vs-card${editingVs?.id === vs.id ? ' vs-card-active' : ''}`}>
+                      <div className="vs-card-header">
+                        <strong>{vs.name}</strong>
+                        <span style={{ color: '#777', fontSize: '0.85rem' }}>{vs.rules.length} rules</span>
+                        <div className="vs-card-actions">
+                          <button
+                            onClick={() => setEditingVs(editingVs?.id === vs.id ? null : vs)}
+                            className="btn-edit-small"
+                            style={{ padding: '2px 8px', fontSize: '0.8rem' }}
+                          >
+                            {editingVs?.id === vs.id ? 'Close' : 'Edit'}
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`Delete validation set "${vs.name}"?`)) {
+                                onDeleteValidationSet?.(vs.id)
+                                if (editingVs?.id === vs.id) setEditingVs(null)
+                              }
+                            }}
+                            className="btn-delete-small"
+                            style={{ padding: '2px 8px', fontSize: '0.8rem' }}
+                          >
+                            🗑️
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Inline rule editor */}
+                      {editingVs?.id === vs.id && (
+                        <div className="vs-rules-editor">
+                          {vs.rules.length > 0 && (
+                            <div className="vs-rules-list">
+                              {vs.rules.map(rule => (
+                                <div key={rule.id} className="vs-rule-row">
+                                  <span className="rule-type">{rule.type}</span>
+                                  {rule.value !== undefined && rule.value !== '' && <span className="rule-value">: {String(rule.value)}</span>}
+                                  {rule.errorCode && <code className="rule-error-code">{rule.errorCode}</code>}
+                                  {rule.message && <span className="rule-message">{rule.message}</span>}
+                                  <button
+                                    onClick={() => {
+                                      const updated = { ...vs, rules: vs.rules.filter(r => r.id !== rule.id) }
+                                      onAddValidationSet?.(updated)
+                                      setEditingVs(updated)
+                                    }}
+                                    style={{ background: '#c62828', color: 'white', border: 'none', borderRadius: '3px', padding: '1px 6px', cursor: 'pointer', marginLeft: 'auto', fontSize: '0.8rem' }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="vs-add-rule">
+                            <select value={newRuleType} onChange={(e) => setNewRuleType(e.target.value as ValidationRule['type'])} style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}>
+                              <option value="required">required</option>
+                              <option value="minLength">minLength</option>
+                              <option value="maxLength">maxLength</option>
+                              <option value="pattern">pattern</option>
+                              <option value="min">min</option>
+                              <option value="max">max</option>
+                              <option value="custom">custom</option>
+                            </select>
+                            <input type="text" placeholder="Value" value={newRuleValue} onChange={(e) => setNewRuleValue(e.target.value)} style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', width: '80px' }} />
+                            <input type="text" placeholder="Error code" value={newRuleErrorCode} onChange={(e) => setNewRuleErrorCode(e.target.value)} style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', width: '100px' }} />
+                            <input type="text" placeholder="Message" value={newRuleMessage} onChange={(e) => setNewRuleMessage(e.target.value)} style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc', flex: 1 }} />
+                            <button
+                              onClick={() => {
+                                const newRule: ValidationRule = {
+                                  id: `rule_${Date.now()}`,
+                                  type: newRuleType,
+                                  value: newRuleValue || undefined,
+                                  errorCode: newRuleErrorCode || undefined,
+                                  message: newRuleMessage || undefined,
+                                }
+                                const updated = { ...vs, rules: [...vs.rules, newRule] }
+                                onAddValidationSet?.(updated)
+                                setEditingVs(updated)
+                                setNewRuleValue('')
+                                setNewRuleErrorCode('')
+                                setNewRuleMessage('')
+                              }}
+                              style={{ background: '#4caf50', color: 'white', border: 'none', borderRadius: '4px', padding: '6px 12px', cursor: 'pointer', fontWeight: 600 }}
+                            >
+                              ➕ Add Rule
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Page Element Editor Modal */}
         {editingTemplate && (
           <PageElementEditor
@@ -379,6 +570,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
             elements={editingTemplate.elements || []}
             pageUrl={editingTemplate.url || ''}
             pageNotes={editingTemplate.pageNotes || ''}
+            validationSets={validationSets}
             onSave={(elements, pageUrl, pageNotes, newLabel) => {
               const oldLabel = editingTemplate.label;
               const updatedTemplate: NodeTemplate = {

@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx'
 import { TestStep } from '../App'
 import { Edge } from 'reactflow'
+import type { PageElement, ValidationSet, ConditionExpr } from '../components/PageElementEditor'
+import type { NodeTemplate } from '../components/NodeLibrary'
 
 export interface ExcelRow {
   Omschrijving: string
@@ -303,4 +305,198 @@ export function generateExcelTemplate(): void {
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Test Stappen')
   
   XLSX.writeFile(workbook, 'test_path_template.xlsx')
+}
+
+/**
+ * Export page templates with all v2 fields to Excel.
+ * Creates sheets: PageElements, ElementConditions, ValidationSets
+ */
+export function exportPageDataToExcel(templates: NodeTemplate[], validationSets: ValidationSet[]): void {
+  const workbook = XLSX.utils.book_new()
+
+  // Sheet 1: PageElements
+  const elemRows: any[] = []
+  templates.forEach(template => {
+    (template.elements || []).forEach(el => {
+      elemRows.push({
+        'Page': template.label,
+        'Element Name': el.name,
+        'Type': el.type,
+        'Selector': el.selector,
+        'XPath': el.xpath || '',
+        'Action': el.action || '',
+        'Test Values': (el.testValues || (el.testValue ? [el.testValue] : [])).join('; '),
+        'Requirement': el.requirementType || 'optional',
+        'Validation Set ID': el.validationSetId || '',
+        'Required (HTML5)': el.validation?.required ? 'yes' : '',
+        'Pattern': el.validation?.pattern || '',
+        'Min Length': el.validation?.minLength ?? '',
+        'Max Length': el.validation?.maxLength ?? '',
+        'Notes': el.notes || '',
+      })
+    })
+  })
+  if (elemRows.length > 0) {
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(elemRows), 'PageElements')
+  }
+
+  // Sheet 2: ElementConditions (requiredWhen, visibleWhen, enabledWhen)
+  const condRows: any[] = []
+  templates.forEach(template => {
+    (template.elements || []).forEach(el => {
+      const addConds = (field: 'requiredWhen' | 'visibleWhen' | 'enabledWhen') => {
+        (el[field] || []).forEach((c: ConditionExpr) => {
+          condRows.push({
+            'Page': template.label,
+            'Element Name': el.name,
+            'Element ID': el.id,
+            'Condition Type': field,
+            'Expression': c.expression,
+            'Description': c.description || '',
+          })
+        })
+      }
+      addConds('requiredWhen')
+      addConds('visibleWhen')
+      addConds('enabledWhen')
+
+      // Also export error scenarios with errorCode and type
+      ;(el.errorScenarios || []).forEach(err => {
+        condRows.push({
+          'Page': template.label,
+          'Element Name': el.name,
+          'Element ID': el.id,
+          'Condition Type': 'errorScenario',
+          'Scenario Type': err.type || 'process',
+          'Expression': err.condition,
+          'Description': `${err.errorCode ? '[' + err.errorCode + '] ' : ''}${err.message}`,
+        })
+      })
+
+      // Export success scenarios with type
+      ;(el.successScenarios || []).forEach(suc => {
+        condRows.push({
+          'Page': template.label,
+          'Element Name': el.name,
+          'Element ID': el.id,
+          'Condition Type': 'successScenario',
+          'Scenario Type': suc.type || 'outcome',
+          'Expression': suc.condition,
+          'Description': suc.result,
+        })
+      })
+    })
+  })
+  if (condRows.length > 0) {
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(condRows), 'ElementConditions')
+  }
+
+  // Sheet 3: ValidationSets
+  const vsRows: any[] = []
+  validationSets.forEach(vs => {
+    vs.rules.forEach(rule => {
+      vsRows.push({
+        'Set ID': vs.id,
+        'Set Name': vs.name,
+        'Rule Type': rule.type,
+        'Value': rule.value ?? '',
+        'Error Code': rule.errorCode || '',
+        'Message': rule.message || '',
+      })
+    })
+  })
+  if (vsRows.length > 0) {
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(vsRows), 'ValidationSets')
+  }
+
+  // Fallback: add at least one sheet
+  if (workbook.SheetNames.length === 0) {
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([{ Info: 'No page data to export' }]), 'Info')
+  }
+
+  XLSX.writeFile(workbook, 'page_data_export.xlsx')
+}
+
+/**
+ * Import page element conditions from Excel.
+ * Reads ElementConditions sheet and merges into existing templates.
+ * Returns updated templates.
+ */
+export function importPageConditionsFromExcel(
+  file: File,
+  existingTemplates: NodeTemplate[]
+): Promise<{ templates: NodeTemplate[]; validationSets: ValidationSet[] }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const data = e.target?.result
+        const workbook = XLSX.read(data, { type: 'binary' })
+        const templates = existingTemplates.map(t => ({ ...t, elements: t.elements ? [...t.elements] : [] }))
+
+        // Import ElementConditions sheet
+        if (workbook.SheetNames.includes('ElementConditions')) {
+          const rows: any[] = XLSX.utils.sheet_to_json(workbook.Sheets['ElementConditions'])
+          rows.forEach(row => {
+            const pageName = row['Page']
+            const elementId = row['Element ID']
+            const condType = row['Condition Type']
+            const expression = row['Expression']
+            const description = row['Description'] || ''
+
+            if (!pageName || !expression) return
+
+            const template = templates.find(t => t.label === pageName)
+            if (!template || !template.elements) return
+
+            const element = template.elements.find((el: PageElement) =>
+              el.id === elementId || el.name === row['Element Name']
+            )
+            if (!element) return
+
+            if (condType === 'requiredWhen' || condType === 'visibleWhen' || condType === 'enabledWhen') {
+              const field = condType as 'requiredWhen' | 'visibleWhen' | 'enabledWhen'
+              if (!element[field]) element[field] = []
+              element[field]!.push({
+                id: `imported_cond_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+                expression,
+                description: description || undefined,
+              })
+            }
+          })
+        }
+
+        // Import ValidationSets sheet
+        const validationSets: ValidationSet[] = []
+        if (workbook.SheetNames.includes('ValidationSets')) {
+          const rows: any[] = XLSX.utils.sheet_to_json(workbook.Sheets['ValidationSets'])
+          const setMap = new Map<string, ValidationSet>()
+          rows.forEach(row => {
+            const setId = row['Set ID']
+            const setName = row['Set Name']
+            if (!setId || !setName) return
+
+            if (!setMap.has(setId)) {
+              setMap.set(setId, { id: setId, name: setName, rules: [] })
+            }
+            const vs = setMap.get(setId)!
+            vs.rules.push({
+              id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+              type: row['Rule Type'] || 'custom',
+              value: row['Value'] !== '' ? row['Value'] : undefined,
+              errorCode: row['Error Code'] || undefined,
+              message: row['Message'] || undefined,
+            })
+          })
+          setMap.forEach(vs => validationSets.push(vs))
+        }
+
+        resolve({ templates, validationSets })
+      } catch (error) {
+        reject(new Error(`Error importing page data: ${error}`))
+      }
+    }
+    reader.onerror = () => reject(new Error('Error reading file'))
+    reader.readAsBinaryString(file)
+  })
 }

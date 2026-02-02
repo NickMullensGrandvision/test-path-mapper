@@ -4,7 +4,8 @@
       "Bash(npx vite build:*)",
       "Bash(ls -la \"c:\\\\Git\\\\test tools\\\\tests\"\" 2>/dev/null || echo \"No tests directory \")",
       "Bash(npx tsc:*)",
-      "Bash(ls -la \"c:\\\\Git\\\\test tools\\\\src\\\\store\"\" 2>&1 || ls -la \"c:/Git/test tools/src/store/\" 2>&1 || find \"c:/Git/test tools/src/store \" -type f)"
+      "Bash(ls -la \"c:\\\\Git\\\\test tools\\\\src\\\\store\"\" 2>&1 || ls -la \"c:/Git/test tools/src/store/\" 2>&1 || find \"c:/Git/test tools/src/store \" -type f)",
+      "Bash(tree:*)"
     ]
   }
 }

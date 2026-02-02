@@ -858,3 +858,109 @@
 .btn-delete-small:hover {
   background: #c82333;
 }
+
+/* ==========================================
+   Validation Set Manager
+   ========================================== */
+
+.vs-manager {
+  margin-top: 12px;
+}
+
+.vs-create-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-card {
+  background: #f8f9fa;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 12px;
+  transition: border-color 0.2s;
+}
+
+.vs-card:hover {
+  border-color: #7b1fa2;
+}
+
+.vs-card-active {
+  border-color: #7b1fa2;
+  background: #faf5ff;
+}
+
+.vs-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vs-card-header strong {
+  color: #7b1fa2;
+  flex: 1;
+}
+
+.vs-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.vs-rules-editor {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.vs-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.vs-rule-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  background: white;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+}
+
+.vs-rule-row .rule-type {
+  font-weight: 600;
+  color: #7b1fa2;
+}
+
+.vs-rule-row .rule-value {
+  color: #555;
+}
+
+.vs-rule-row .rule-error-code {
+  background: #ffebee;
+  color: #c62828;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.8rem;
+}
+
+.vs-rule-row .rule-message {
+  color: #777;
+  font-style: italic;
+}
+
+.vs-add-rule {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}

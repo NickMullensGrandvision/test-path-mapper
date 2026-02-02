@@ -69,7 +69,7 @@ import FlowConnections from './FlowConnections'
 import { parseExcelToSteps, generateExcelTemplate } from '../utils/excelImport'
 import { layoutGraph } from '../utils/layoutGraph'
 import { NodeTemplate } from './NodeLibrary'
-import { PageElementEditor } from './PageElementEditor'
+import { PageElementEditor, type ValidationSet } from './PageElementEditor'
 
 const nodeTypes: NodeTypes = {
   testStep: TestStepNode,
@@ -87,11 +87,12 @@ interface FlowBuilderProps {
   pageTemplates?: NodeTemplate[]
   onAddPageTemplate?: (template: NodeTemplate) => void
   onRenamePageTemplate?: (oldLabel: string, newLabel: string) => void
+  validationSets?: ValidationSet[]
 }
 
 const getNodeId = () => `node_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 
-function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, availableFlows = [], editingFlow = null, currentFlowId, onCancelEdit, onNavigateToFlow, pageTemplates = [], onAddPageTemplate, onRenamePageTemplate }: FlowBuilderProps) {
+function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, availableFlows = [], editingFlow = null, currentFlowId, onCancelEdit, onNavigateToFlow, pageTemplates = [], onAddPageTemplate, onRenamePageTemplate, validationSets = [] }: FlowBuilderProps) {
 
   // Use React Flow's own state management
   const [nodes, setNodes, onNodesChange] = useNodesState([])
@@ -1051,6 +1052,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
             pageNotes={
               pageTemplates.find(t => t.label === editingPageElements.pageName)?.pageNotes || ''
             }
+            validationSets={validationSets}
             onSave={(elements, pageUrl, pageNotes) => {
               // Update the page template with new elements
               if (onAddPageTemplate) {

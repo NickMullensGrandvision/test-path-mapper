@@ -6,6 +6,8 @@ import FlowLibrary from './components/FlowLibrary'
 import PCTAnalyzer from './components/PCTAnalyzer'
 import FlowSequencer, { TestSequence } from './components/FlowSequencer'
 import { NodeLibrary, NodeTemplate } from './components/NodeLibrary'
+import type { ValidationSet } from './components/PageElementEditor'
+import { loadAndMigrateFromStorage, CURRENT_SCHEMA_VERSION } from './utils/schemaMigration'
 import './App.css'
 
 export interface FlowConnection {
@@ -133,7 +135,23 @@ function App() {
     const saved = localStorage.getItem('nodeTemplates')
     return saved ? JSON.parse(saved) : []
   })
+  const [validationSets, setValidationSets] = useState<ValidationSet[]>(() => {
+    const saved = localStorage.getItem('validationSets')
+    return saved ? JSON.parse(saved) : []
+  })
   const [editingFlow, setEditingFlow] = useState<TestPath | null>(null)
+
+  // Run schema migration on first load
+  useEffect(() => {
+    const currentVersion = parseInt(localStorage.getItem('schemaVersion') || '1', 10)
+    if (currentVersion < CURRENT_SCHEMA_VERSION) {
+      const migrated = loadAndMigrateFromStorage()
+      setNodeTemplates(migrated.nodeTemplates)
+      setValidationSets(migrated.validationSets)
+      localStorage.setItem('schemaVersion', String(CURRENT_SCHEMA_VERSION))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Auto-import existing pages from flows into library
   useEffect(() => {
@@ -326,6 +344,24 @@ function App() {
     localStorage.setItem('nodeTemplates', JSON.stringify(updatedTemplates))
   }
 
+  const addValidationSet = (vs: ValidationSet) => {
+    const existingIndex = validationSets.findIndex(v => v.id === vs.id)
+    let newSets: ValidationSet[]
+    if (existingIndex !== -1) {
+      newSets = validationSets.map((v, i) => i === existingIndex ? vs : v)
+    } else {
+      newSets = [...validationSets, vs]
+    }
+    setValidationSets(newSets)
+    localStorage.setItem('validationSets', JSON.stringify(newSets))
+  }
+
+  const deleteValidationSet = (id: string) => {
+    const newSets = validationSets.filter(v => v.id !== id)
+    setValidationSets(newSets)
+    localStorage.setItem('validationSets', JSON.stringify(newSets))
+  }
+
   const navigateToFlow = (flowId: string, sourceFlowId?: string, sourceNodeId?: string) => {
     const targetFlow = testPaths.find(p => p.id === flowId)
     if (targetFlow) {
@@ -472,6 +508,7 @@ function App() {
             pageTemplates={nodeTemplates}
             onAddPageTemplate={addNodeTemplate}
             onRenamePageTemplate={renameNodeTemplate}
+            validationSets={validationSets}
           />
         )}
         {activeTab === 'tracker' && <PathTracker paths={testPaths} onDeletePath={deleteTestPath} onEditPath={editTestPath} onDuplicatePath={duplicateTestPath} />}
@@ -486,11 +523,14 @@ function App() {
           />
         )}
         {activeTab === 'nodeLibrary' && (
-          <NodeLibrary 
+          <NodeLibrary
             templates={nodeTemplates}
             onAddTemplate={addNodeTemplate}
             onDeleteTemplate={deleteNodeTemplate}
             testPaths={testPaths}
+            validationSets={validationSets}
+            onAddValidationSet={addValidationSet}
+            onDeleteValidationSet={deleteValidationSet}
           />
         )}
         {activeTab === 'library' && (
@@ -505,6 +545,7 @@ function App() {
               pageTemplates={nodeTemplates}
               onAddPageTemplate={addNodeTemplate}
               onRenamePageTemplate={renameNodeTemplate}
+              validationSets={validationSets}
             />
             <FlowLibrary flows={testPaths.filter(p => p.isSubFlow)} onDelete={deleteTestPath} onEdit={editTestPath} />
           </>

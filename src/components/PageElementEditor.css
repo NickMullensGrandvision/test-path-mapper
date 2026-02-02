@@ -1065,3 +1065,359 @@
 .empty-state p {
   margin: 8px 0;
 }
+
+/* ==========================================
+   Schema v2: Condition expressions & Validation sets
+   ========================================== */
+
+/* Condition list sections (visibleWhen, enabledWhen, requiredWhen) */
+.condition-list-section {
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 12px;
+  background: #fff;
+  margin-top: 8px;
+}
+
+.conditions-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.condition-expr-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  border-left: 4px solid #999;
+}
+
+.condition-expr-item.condition-visible {
+  background: #e8eaf6;
+  border-left-color: #3f51b5;
+}
+
+.condition-expr-item.condition-enabled {
+  background: #e0f7fa;
+  border-left-color: #00897b;
+}
+
+.condition-expr-item.condition-required {
+  background: #fff3e0;
+  border-left-color: #ef6c00;
+}
+
+.condition-expr-content {
+  flex: 1;
+}
+
+.condition-expr-content code {
+  background: rgba(0,0,0,0.06);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #333;
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.condition-expr-content p {
+  margin: 0;
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.condition-empty {
+  color: #999;
+  font-size: 0.9rem;
+  margin: 8px 0;
+}
+
+.btn-delete-condition {
+  background: #c62828;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.btn-delete-condition:hover {
+  background: #b71c1c;
+}
+
+/* Condition add form */
+.condition-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #f5f5f5;
+  border-radius: 6px;
+}
+
+.condition-input {
+  padding: 8px;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.condition-input:focus {
+  outline: none;
+  border-color: #3f51b5;
+}
+
+.condition-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-save-condition,
+.btn-cancel-condition {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-save-condition {
+  background: #4caf50;
+  color: white;
+}
+
+.btn-save-condition:hover {
+  background: #45a049;
+}
+
+.btn-cancel-condition {
+  background: #9e9e9e;
+  color: white;
+}
+
+.btn-cancel-condition:hover {
+  background: #757575;
+}
+
+/* Add condition buttons */
+.btn-add-condition {
+  width: 100%;
+  padding: 10px;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-add-condition-visible {
+  background: #3f51b5;
+}
+
+.btn-add-condition-visible:hover {
+  background: #303f9f;
+}
+
+.btn-add-condition-enabled {
+  background: #00897b;
+}
+
+.btn-add-condition-enabled:hover {
+  background: #00695c;
+}
+
+.btn-add-condition-required {
+  background: #ef6c00;
+}
+
+.btn-add-condition-required:hover {
+  background: #e65100;
+}
+
+/* Condition badges on element cards */
+.condition-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.condition-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.condition-badge-required {
+  background: #ef6c00;
+}
+
+.condition-badge-visible {
+  background: #3f51b5;
+}
+
+.condition-badge-enabled {
+  background: #00897b;
+}
+
+.condition-badge-validation {
+  background: #7b1fa2;
+}
+
+/* Validation Set preview */
+.validation-set-preview {
+  margin-top: 8px;
+  padding: 10px;
+  background: #f3e5f5;
+  border-radius: 6px;
+  border: 1px solid #ce93d8;
+}
+
+.validation-set-preview strong {
+  color: #7b1fa2;
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.validation-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.validation-rule-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  background: white;
+  border-radius: 4px;
+}
+
+.rule-type {
+  font-weight: 600;
+  color: #7b1fa2;
+}
+
+.rule-value {
+  color: #555;
+}
+
+.rule-error-code {
+  background: #ffebee;
+  color: #c62828;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.8rem;
+}
+
+.rule-message {
+  color: #777;
+  font-style: italic;
+}
+
+/* Error code badge in error scenarios */
+.error-code-badge {
+  display: inline-block;
+  background: #ffcdd2;
+  color: #b71c1c;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-left: 6px;
+  font-family: monospace;
+}
+
+/* Field Error Expectations (generated from validation rules) */
+.field-error-expectations {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e0e0e0;
+}
+
+.field-error-expectations > strong {
+  display: block;
+  font-size: 0.85rem;
+  color: #e65100;
+  margin-bottom: 6px;
+}
+
+.field-errors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-error-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #fff8e1;
+  border-radius: 4px;
+  border-left: 3px solid #ff9800;
+  font-size: 0.85rem;
+}
+
+.field-error-condition {
+  color: #e65100;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.field-error-message {
+  color: #888;
+  font-style: italic;
+  font-size: 0.8rem;
+}
+
+/* Legacy detection badge */
+.legacy-badge {
+  display: inline-block;
+  background: #fff3e0;
+  color: #e65100;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid #ffcc80;
+}
+
+.legacy-field-errors {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #fff8e1;
+  border-radius: 6px;
+  margin-top: 4px;
+  border: 1px dashed #ffcc80;
+}
+
+.legacy-text {
+  font-size: 0.8rem;
+  color: #e65100;
+}
+
+.error-item-legacy {
+  border-left: 3px solid #ff9800 !important;
+  background: #fffde7 !important;
+}
