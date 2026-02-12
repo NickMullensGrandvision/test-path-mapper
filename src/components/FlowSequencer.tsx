@@ -1,21 +1,20 @@
 import { useState } from 'react'
-import { TestPath } from '../App'
+import type { Flow, FlowSequence } from '../types/domain'
 import './FlowSequencer.css'
 
+// Re-export legacy alias
+export type { FlowSequence as TestSequence } from '../types/domain'
+
 interface FlowSequencerProps {
-  paths: TestPath[]
-  onSaveSequence: (sequence: TestSequence) => void
-  sequences: TestSequence[]
+  paths: Flow[]
+  onSaveSequence: (sequence: FlowSequence) => void
+  sequences: FlowSequence[]
   onDeleteSequence: (id: string) => void
 }
 
-export interface TestSequence {
-  id: string
-  name: string
-  description?: string
-  flowIds: string[]
-  createdAt: Date
-}
+// Lokale aliases
+type TestPath = Flow
+type TestSequence = FlowSequence
 
 function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: FlowSequencerProps) {
   const [sequenceName, setSequenceName] = useState('')
@@ -58,12 +57,12 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
 
   const handleSaveSequence = () => {
     if (!sequenceName.trim()) {
-      alert('Geef een naam aan de sequence!')
+      alert('Please enter a name for the sequence!')
       return
     }
 
     if (selectedFlows.length === 0) {
-      alert('Selecteer minimaal één flow!')
+      alert('Select at least one flow!')
       return
     }
 
@@ -83,7 +82,7 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
     setSelectedFlows([])
     setAvailableFlows(paths.filter(p => !p.isSubFlow))
     
-    alert(`Sequence "${sequenceName}" opgeslagen!`)
+    alert(`Sequence "${sequenceName}" saved!`)
   }
 
   const handleClear = () => {
@@ -94,7 +93,7 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
   }
 
   const handleExecuteSequence = (sequence: TestSequence) => {
-    alert(`Uitvoeren van sequence "${sequence.name}" met ${sequence.flowIds.length} flows...`)
+    alert(`Executing sequence "${sequence.name}" with ${sequence.flowIds.length} flows...`)
   }
 
   const getTotalSteps = (flowIds: string[]) => {
@@ -109,23 +108,23 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
       <h2>🔗 Flow Sequencer</h2>
       
       <div className="sequencer-info">
-        <p>Verbind meerdere test flows om ze achter elkaar uit te voeren. Ideaal voor end-to-end test scenarios.</p>
+        <p>Connect multiple test flows to execute them in sequence. Ideal for end-to-end test scenarios.</p>
       </div>
 
       <div className="sequencer-builder">
-        <h3>✨ Nieuwe Sequence Maken</h3>
+        <h3>✨ Create New Sequence</h3>
         
         <div className="builder-inputs">
           <input
             type="text"
-            placeholder="Sequence naam..."
+            placeholder="Sequence name..."
             value={sequenceName}
             onChange={(e) => setSequenceName(e.target.value)}
             className="sequence-name-input"
           />
           <input
             type="text"
-            placeholder="Beschrijving (optioneel)..."
+            placeholder="Description (optional)..."
             value={sequenceDescription}
             onChange={(e) => setSequenceDescription(e.target.value)}
             className="sequence-description-input"
@@ -134,16 +133,16 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
 
         <div className="builder-content">
           <div className="available-flows">
-            <h4>Beschikbare Flows ({availableFlows.length})</h4>
+            <h4>Available Flows ({availableFlows.length})</h4>
             <div className="flows-list">
               {availableFlows.length === 0 ? (
-                <p className="empty-message">Alle flows zijn toegevoegd</p>
+                <p className="empty-message">All flows have been added</p>
               ) : (
                 availableFlows.map(flow => (
                   <div key={flow.id} className="flow-item">
                     <div className="flow-info">
                       <div className="flow-name">{flow.name}</div>
-                      <div className="flow-meta">{flow.steps.length} stappen</div>
+                      <div className="flow-meta">{flow.steps.length} steps</div>
                     </div>
                     <button
                       onClick={() => handleAddFlow(flow.id)}
@@ -158,10 +157,10 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
           </div>
 
           <div className="sequence-preview">
-            <h4>Sequence Volgorde ({selectedFlows.length} flows)</h4>
+            <h4>Sequence Order ({selectedFlows.length} flows)</h4>
             {selectedFlows.length === 0 ? (
               <div className="empty-sequence">
-                <p>➡️ Voeg flows toe om een sequence te maken</p>
+                <p>➡️ Add flows to create a sequence</p>
               </div>
             ) : (
               <div className="selected-flows">
@@ -174,14 +173,14 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
                       <div className="flow-order">{index + 1}</div>
                       <div className="flow-details">
                         <div className="flow-name">{flow.name}</div>
-                        <div className="flow-meta">{flow.steps.length} stappen</div>
+                        <div className="flow-meta">{flow.steps.length} steps</div>
                       </div>
                       <div className="flow-controls">
                         <button
                           onClick={() => handleMoveUp(index)}
                           disabled={index === 0}
                           className="btn-move"
-                          title="Omhoog"
+                          title="Move up"
                         >
                           ⬆️
                         </button>
@@ -189,14 +188,14 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
                           onClick={() => handleMoveDown(index)}
                           disabled={index === selectedFlows.length - 1}
                           className="btn-move"
-                          title="Omlaag"
+                          title="Move down"
                         >
                           ⬇️
                         </button>
                         <button
                           onClick={() => handleRemoveFlow(index)}
                           className="btn-remove"
-                          title="Verwijderen"
+                          title="Remove"
                         >
                           ✖️
                         </button>
@@ -208,7 +207,7 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
                   )
                 })}
                 <div className="sequence-summary">
-                  Totaal: {getTotalSteps(selectedFlows)} stappen
+                  Total: {getTotalSteps(selectedFlows)} steps
                 </div>
               </div>
             )}
@@ -217,19 +216,19 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
 
         <div className="builder-actions">
           <button onClick={handleSaveSequence} className="btn-save-sequence">
-            💾 Opslaan
+            💾 Save
           </button>
           <button onClick={handleClear} className="btn-clear">
-            🗑️ Wissen
+            🗑️ Clear
           </button>
         </div>
       </div>
 
       <div className="saved-sequences">
-        <h3>📋 Opgeslagen Sequences ({sequences.length})</h3>
+        <h3>📋 Saved Sequences ({sequences.length})</h3>
         
         {sequences.length === 0 ? (
-          <p className="empty-message">Nog geen sequences aangemaakt</p>
+          <p className="empty-message">No sequences created yet</p>
         ) : (
           <div className="sequences-grid">
             {sequences.map(sequence => {
@@ -245,18 +244,18 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
                       <button
                         onClick={() => handleExecuteSequence(sequence)}
                         className="btn-execute-seq"
-                        title="Uitvoeren"
+                        title="Execute"
                       >
                         ▶️
                       </button>
                       <button
                         onClick={() => {
-                          if (confirm(`Sequence "${sequence.name}" verwijderen?`)) {
+                          if (confirm(`Delete sequence "${sequence.name}"?`)) {
                             onDeleteSequence(sequence.id)
                           }
                         }}
                         className="btn-delete-seq"
-                        title="Verwijderen"
+                        title="Delete"
                       >
                         🗑️
                       </button>
@@ -269,9 +268,9 @@ function FlowSequencer({ paths, onSaveSequence, sequences, onDeleteSequence }: F
                   
                   <div className="sequence-info">
                     <span className="info-badge">{flows.length} flows</span>
-                    <span className="info-badge">{getTotalSteps(sequence.flowIds)} stappen</span>
+                    <span className="info-badge">{getTotalSteps(sequence.flowIds)} steps</span>
                     <span className="info-date">
-                      {new Date(sequence.createdAt).toLocaleDateString('nl-NL')}
+                      {new Date(sequence.createdAt).toLocaleDateString('en-US')}
                     </span>
                   </div>
                   

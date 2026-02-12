@@ -1,4 +1,7 @@
-import { TestPath, TestStep } from '../App'
+import type { Flow, FlowStep } from '../types/domain'
+
+type TestPath = Flow
+type TestStep = FlowStep
 
 export interface TestPath_PCT {
   id: string

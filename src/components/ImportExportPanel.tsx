@@ -17,7 +17,7 @@ export function ImportExportPanel({ onImportExcel, onDownloadTemplate, fileInput
         onChange={onImportExcel}
         style={{ display: 'none' }}
       />
-      <button onClick={() => fileInputRef.current?.click()} className="btn-import">📥 Importeer Excel</button>
+      <button onClick={() => fileInputRef.current?.click()} className="btn-import">📥 Import Excel</button>
       <button onClick={onDownloadTemplate} className="btn-template">📄 Download Template</button>
     </div>
   );

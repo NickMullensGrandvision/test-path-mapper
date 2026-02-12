@@ -16,7 +16,7 @@ function PageTemplatePanel({
 }) {
   return (
     <div className="sidebar-section">
-      <button onClick={() => addNode('page')} className="btn-add" disabled={!isEditMode && editingId !== null}>📄 Nieuwe Pagina</button>
+      <button onClick={() => addNode('page')} className="btn-add" disabled={!isEditMode && editingId !== null}>📄 New Page</button>
       {pageTemplates.length > 0 && (
         <>
           <button
@@ -29,7 +29,7 @@ function PageTemplatePanel({
             className="btn-add"
             disabled={!selectedPageTemplate || (!isEditMode && editingId !== null)}
           >
-            ➕ Toevoegen uit bibliotheek
+            ➕ Add from library
           </button>
           <select
             value={selectedPageTemplate}
@@ -37,7 +37,7 @@ function PageTemplatePanel({
             disabled={!isEditMode && editingId !== null}
             className="template-dropdown"
           >
-            <option value="">-- Kies pagina --</option>
+            <option value="">-- Choose page --</option>
             {pageTemplates.map(template => (
               <option key={template.id} value={template.id}>{template.label}</option>
             ))}
@@ -63,13 +63,17 @@ import ReactFlow, {
 } from 'reactflow'
 import 'reactflow/dist/style.css'
 import './FlowBuilder.css'
-import { TestPath } from '../App'
+import type { Flow, FlowGroup, Page, ValidationSet } from '../types/domain'
 import TestStepNode from './TestStepNode'
-import FlowConnections from './FlowConnections'
+import GroupSelector from './GroupSelector'
 import { parseExcelToSteps, generateExcelTemplate } from '../utils/excelImport'
 import { layoutGraph } from '../utils/layoutGraph'
-import { NodeTemplate } from './NodeLibrary'
-import { PageElementEditor, type ValidationSet } from './PageElementEditor'
+import { PageElementEditor } from './PageElementEditor'
+
+// Lokale aliases
+type TestPath = Flow
+type TestPathGroup = FlowGroup
+type NodeTemplate = Page
 
 const nodeTypes: NodeTypes = {
   testStep: TestStepNode,
@@ -77,22 +81,22 @@ const nodeTypes: NodeTypes = {
 
 interface FlowBuilderProps {
   onSavePath: (path: TestPath) => void
-  onUpdateConnection?: (sourceFlowId: string, connectionId: string, targetNodeId: string) => void
   isLibraryMode?: boolean
   availableFlows?: TestPath[]
   editingFlow?: TestPath | null
-  currentFlowId?: string
   onCancelEdit?: () => void
-  onNavigateToFlow?: (flowId: string, sourceFlowId?: string, sourceNodeId?: string) => void
   pageTemplates?: NodeTemplate[]
   onAddPageTemplate?: (template: NodeTemplate) => void
   onRenamePageTemplate?: (oldLabel: string, newLabel: string) => void
   validationSets?: ValidationSet[]
+  groups?: TestPathGroup[]
+  onAssignGroup?: (flowId: string, groupId: string | undefined) => void
+  onCreateGroup?: (group: TestPathGroup) => void
 }
 
 const getNodeId = () => `node_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 
-function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, availableFlows = [], editingFlow = null, currentFlowId, onCancelEdit, onNavigateToFlow, pageTemplates = [], onAddPageTemplate, onRenamePageTemplate, validationSets = [] }: FlowBuilderProps) {
+function FlowBuilder({ onSavePath, isLibraryMode = false, availableFlows = [], editingFlow = null, onCancelEdit, pageTemplates = [], onAddPageTemplate, onRenamePageTemplate, validationSets = [], groups = [], onAssignGroup, onCreateGroup }: FlowBuilderProps) {
 
   // Use React Flow's own state management
   const [nodes, setNodes, onNodesChange] = useNodesState([])
@@ -138,11 +142,11 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
               type: step.type,
               endpointType: step.endpointType,
               flowReference: step.flowReference,
-              targetFlowId: step.targetFlowId,
-              availableFlows: (step.type === 'subflow' || step.type === 'flowTransition') ? availableFlows : undefined,
+              availableFlows: step.type === 'subflow' ? availableFlows : undefined,
               isDeadEnd: false,
               hasElements: elementCount > 0,
               elementCount: elementCount,
+              tags: step.tags || [],
             onDelete: (id: string) => {
               console.log('Deleting node:', id)
               setNodes((nds) => nds.filter((n) => n.id !== id))
@@ -157,16 +161,13 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                   : node
               ))
             },
-            onTargetFlowChange: (id: string, flowId: string) => {
+            onTagsChange: (id: string, tags: string[]) => {
               setNodes((nds) => nds.map((node) =>
                 node.id === id
-                  ? { ...node, data: { ...node.data, targetFlowId: flowId } }
+                  ? { ...node, data: { ...node.data, tags } }
                   : node
               ))
             },
-            onNavigateToFlow: onNavigateToFlow && currentFlowId
-              ? (flowId: string, nodeId: string) => onNavigateToFlow(flowId, currentFlowId, nodeId)
-              : undefined,
             onEditElements: (id: string, label: string) => {
               setEditingPageElements({ nodeId: id, pageName: label })
             }
@@ -200,9 +201,9 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
 
         setEdges(loadedEdges)
       } else {
-        // Zelfde flow, alleen availableFlows gewijzigd: update alleen subflow/flowTransition nodes
+        // Zelfde flow, alleen availableFlows gewijzigd: update alleen subflow nodes
         setNodes(nds => nds.map(node => {
-          if (node.data.type === 'subflow' || node.data.type === 'flowTransition') {
+          if (node.data.type === 'subflow') {
             return { ...node, data: { ...node.data, availableFlows } }
           }
           return node
@@ -250,10 +251,10 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
               const sourceTemplate = pageTemplates.find(t => t.label === node.data.label)
 
               const allNames = [...pageTemplates.map(t => t.label), ...addedTemplateNames]
-              let copyName = `${node.data.label} (kopie)`
+              let copyName = `${node.data.label} (copy)`
               let counter = 2
               while (allNames.includes(copyName)) {
-                copyName = `${node.data.label} (kopie ${counter})`
+                copyName = `${node.data.label} (copy ${counter})`
                 counter++
               }
               addedTemplateNames.push(copyName)
@@ -274,7 +275,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                 screenshot: sourceTemplate?.screenshot,
                 pageNotes: sourceTemplate?.pageNotes,
                 elements: copiedElements,
-                createdAt: new Date()
+                createdAt: new Date(),
+                updatedAt: new Date().toISOString()
               }
 
               onAddPageTemplate(newTemplate)
@@ -370,7 +372,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     [setEdges]
   )
 
-  const addNode = (type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'flowTransition' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error', templateId?: string) => {
+  const addNode = (type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error', templateId?: string) => {
     // Calculate position in center of viewport
     let x = 100 + Math.random() * 200
     let y = 100 + Math.random() * 200
@@ -410,10 +412,10 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
         type,
         endpointType: type === 'endpoint' ? 'success' : undefined,
         flowReference: type === 'subflow' && availableFlows.length > 0 ? availableFlows[0].id : undefined,
-        targetFlowId: type === 'flowTransition' && availableFlows.length > 0 ? availableFlows[0].id : undefined,
-        availableFlows: (type === 'subflow' || type === 'flowTransition') ? availableFlows : undefined,
+        availableFlows: type === 'subflow' ? availableFlows : undefined,
         hasElements: type === 'page' && elementCount > 0,
         elementCount: type === 'page' ? elementCount : undefined,
+        tags: [],
         onDelete: (id: string) => setNodes((nds: Node[]) => nds.filter((n: Node) => n.id !== id)),
         onLabelChange: (id: string, newLabel: string) => {
           handleLabelChange(id, newLabel)
@@ -436,18 +438,15 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
             )
           )
         },
-        onTargetFlowChange: (id: string, flowId: string) => {
+        onTagsChange: (id: string, tags: string[]) => {
           setNodes((nds: Node[]) =>
             nds.map((node: Node) =>
               node.id === id
-                ? { ...node, data: { ...node.data, targetFlowId: flowId } }
+                ? { ...node, data: { ...node.data, tags } }
                 : node
             )
           )
         },
-        onNavigateToFlow: onNavigateToFlow && currentFlowId
-          ? (flowId: string, nodeId: string) => onNavigateToFlow(flowId, currentFlowId, nodeId)
-          : undefined,
         onEditElements: (id: string, label: string) => {
           setEditingPageElements({ nodeId: id, pageName: label })
         }
@@ -538,15 +537,15 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       // Build usage message
       const usageDetails: string[] = []
       if (otherNodesInFlow.length > 0) {
-        usageDetails.push(`${otherNodesInFlow.length} andere node(s) in deze flow`)
+        usageDetails.push(`${otherNodesInFlow.length} other node(s) in this flow`)
       }
       if (usedInOtherFlows.length > 0) {
         usageDetails.push(`flow(s): ${usedInOtherFlows.map(f => f.name).join(', ')}`)
       }
 
       const confirmed = confirm(
-        `"${oldLabel}" wordt ook gebruikt in:\n${usageDetails.join('\n')}\n\n` +
-        `Wil je doorgaan? De naam wordt alleen voor deze node aangepast.`
+        `"${oldLabel}" is also used in:\n${usageDetails.join('\n')}\n\n` +
+        `Do you want to continue? The name will only be changed for this node.`
       )
 
       if (!confirmed) {
@@ -570,7 +569,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           elements: oldTemplate?.elements
             ? JSON.parse(JSON.stringify(oldTemplate.elements))
             : [],
-          createdAt: new Date()
+          createdAt: new Date(),
+          updatedAt: new Date().toISOString()
         }
         addTemplate(newTemplate)
       }
@@ -587,7 +587,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           id: `template_${Date.now()}`,
           label: newLabel,
           type: 'page',
-          createdAt: new Date()
+          createdAt: new Date(),
+          updatedAt: new Date().toISOString()
         })
       }
     }
@@ -614,9 +615,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       const currentNodes = nodesRef.current;
       const currentEdges = edgesRef.current;
       const currentEditingId = editingIdRef.current;
-      const currentIsEditMode = isEditModeRef.current;
       if (!currentName.trim()) {
-        alert('Geef een naam aan het testpad!');
+        alert('Please enter a name for the test path!');
         return;
       }
       const testPath = {
@@ -629,9 +629,9 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           type: node.data.type,
           endpointType: node.data.endpointType,
           flowReference: node.data.flowReference,
-          targetFlowId: node.data.targetFlowId,
           status: 'pending' as 'pending',
           position: node.position,
+          tags: node.data.tags || [],
         })),
         edges: currentEdges.map((edge) => ({
           source: edge.source,
@@ -641,10 +641,11 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           label: edge.label as string || undefined,
         })),
         createdAt: editingFlow?.createdAt ? new Date(editingFlow.createdAt) : new Date(),
+        updatedAt: new Date().toISOString(),
         isSubFlow: isLibraryMode,
       };
       onSavePath(testPath);
-      alert(`${isLibraryMode ? 'Flow module' : 'Testpad'} "${currentName}" ${currentEditingId ? 'bijgewerkt' : 'opgeslagen'}!`);
+      alert(`${isLibraryMode ? 'Flow module' : 'Test path'} "${currentName}" ${currentEditingId ? 'updated' : 'saved'}!`);
       if (!currentEditingId) {
         setEditingId(testPath.id);
         prevEditingFlowIdRef.current = testPath.id;
@@ -676,10 +677,10 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
 
     // Generate unique copy name
     const allNames = [...pageTemplates.map(t => t.label), ...addedNames]
-    let copyName = `${sourceLabel} (kopie)`
+    let copyName = `${sourceLabel} (copy)`
     let counter = 2
     while (allNames.includes(copyName)) {
-      copyName = `${sourceLabel} (kopie ${counter})`
+      copyName = `${sourceLabel} (copy ${counter})`
       counter++
     }
 
@@ -700,7 +701,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       screenshot: sourceTemplate?.screenshot,
       pageNotes: sourceTemplate?.pageNotes,
       elements: copiedElements,
-      createdAt: new Date()
+      createdAt: new Date(),
+      updatedAt: new Date().toISOString()
     }
 
     onAddPageTemplate(newTemplate)
@@ -767,49 +769,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
     setSelectedNodes([])
   }
 
-  const alignNodes = (direction: 'horizontal' | 'vertical' | 'grid') => {
-    if (selectedNodes.length < 2) {
-      alert('Selecteer minimaal 2 nodes om uit te lijnen')
-      return
-    }
-
-    setNodes((nds) => {
-      const nodesToAlign = nds.filter(n => selectedNodes.includes(n.id))
-      const spacing = 150
-
-      if (direction === 'horizontal') {
-        const baseY = nodesToAlign[0].position.y
-        return nds.map(node => {
-          const index = selectedNodes.indexOf(node.id)
-          if (index !== -1) {
-            return { ...node, position: { x: index * spacing, y: baseY } }
-          }
-          return node
-        })
-      } else if (direction === 'vertical') {
-        const baseX = nodesToAlign[0].position.x
-        return nds.map(node => {
-          const index = selectedNodes.indexOf(node.id)
-          if (index !== -1) {
-            return { ...node, position: { x: baseX, y: index * spacing } }
-          }
-          return node
-        })
-      } else if (direction === 'grid') {
-        const cols = Math.ceil(Math.sqrt(selectedNodes.length))
-        return nds.map(node => {
-          const index = selectedNodes.indexOf(node.id)
-          if (index !== -1) {
-            const row = Math.floor(index / cols)
-            const col = index % cols
-            return { ...node, position: { x: col * spacing, y: row * spacing } }
-          }
-          return node
-        })
-      }
-      return nds
-    })
-  }
 
   const autoArrangeNodes = () => {
     setNodes((nds) => {
@@ -837,7 +796,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       const result = await parseExcelToSteps(file)
       
       if (result.steps.length === 0) {
-        alert('Geen geldige gegevens gevonden in Excel bestand')
+        alert('No valid data found in Excel file')
         return
       }
 
@@ -860,6 +819,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           endpointType: step.endpointType,
           flowReference: step.flowReference,
           availableFlows: step.type === 'subflow' ? availableFlows : undefined,
+          tags: [],
           onDelete: (id: string) => setNodes((nds: Node[]) => nds.filter((n: Node) => n.id !== id)),
           onLabelChange: (id: string, newLabel: string) => {
             handleLabelChange(id, newLabel)
@@ -881,6 +841,15 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                   : node
               )
             )
+          },
+          onTagsChange: (id: string, tags: string[]) => {
+            setNodes((nds: Node[]) =>
+              nds.map((node: Node) =>
+                node.id === id
+                  ? { ...node, data: { ...node.data, tags } }
+                  : node
+              )
+            )
           }
         }
       }))
@@ -895,7 +864,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
               id: `imported_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
               label: step.label,
               type: 'page',
-              createdAt: new Date()
+              createdAt: new Date(),
+              updatedAt: new Date().toISOString()
             })
           }
         })
@@ -906,7 +876,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
       setIsEditMode(true) // Zet direct in bewerkmodus na import
       alert(`${result.steps.length} objecten en ${result.edges.length} verbindingen geïmporteerd uit Excel!`)
     } catch (error) {
-      alert(`Fout bij importeren: ${error}`)
+      alert(`Error importing: ${error}`)
     } finally {
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
@@ -916,7 +886,7 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
 
   const handleDownloadTemplate = () => {
     generateExcelTemplate()
-    alert('Template gedownload! Bekijk test_path_template.xlsx')
+    alert('Template downloaded! Check test_path_template.xlsx')
   }
 
   // Keyboard shortcuts for deleting selected nodes
@@ -949,7 +919,6 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           onAddNode={(type: string, templateId?: string) => addNode(type as any, templateId)}
           isEditMode={isEditMode}
           editingId={editingId}
-          availableFlows={availableFlows}
         />
         <PageTemplatePanel
           pageTemplates={pageTemplates}
@@ -960,14 +929,14 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           editingId={editingId}
         />
         <div className="sidebar-section">
-          <h3>Uitlijnen:</h3>
-          <button onClick={autoArrangeNodes} className="btn-utility">🔄 Auto Indelen</button>
+          <h3>Layout:</h3>
+          <button onClick={autoArrangeNodes} className="btn-utility">🔄 Auto Arrange</button>
         </div>
         <div className="sidebar-section">
-          <h3>Selectie:</h3>
-          <button onClick={duplicateSelectedNodes} className="btn-utility">📋 Dupliceren</button>
-          <button onClick={deleteSelected} className="btn-delete-selected">🗑️ Verwijder Selectie</button>
-          <span className="selection-count">{selectedNodes.length > 0 ? `${selectedNodes.length} geselecteerd` : 'Geen selectie'}</span>
+          <h3>Selection:</h3>
+          <button onClick={duplicateSelectedNodes} className="btn-utility">📋 Duplicate</button>
+          <button onClick={deleteSelected} className="btn-delete-selected">🗑️ Delete Selection</button>
+          <span className="selection-count">{selectedNodes.length > 0 ? `${selectedNodes.length} selected` : 'No selection'}</span>
         </div>
       </div>
 
@@ -976,36 +945,42 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
           <div className="flowbuilder-header-actions">
             {/* Hoofdactieknoppen zijn nu verplaatst naar de hoofd-header in App.tsx */}
           </div>
-          {editingFlow && (
-            <FlowConnections currentFlow={editingFlow} allFlows={availableFlows} />
-          )}
           {editingId && !isEditMode && (
             <div className="view-mode-banner">
-              👁️ Bekijk modus - Klik op "Bewerken" om wijzigingen te maken
+              👁️ View mode - Click "Edit" to make changes
             </div>
           )}
           {editingId && isEditMode && (
             <div className="edit-mode-banner">
-              ✏️ Bewerk modus - Flow wordt bijgewerkt
-              <button onClick={clearFlow} className="btn-cancel-edit">❌ Annuleren</button>
+              ✏️ Edit mode - Flow is being updated
+              <button onClick={clearFlow} className="btn-cancel-edit">❌ Cancel</button>
             </div>
           )}
           <div className="control-group">
             <div className="input-group">
               <input
                 type="text"
-                placeholder={isLibraryMode ? "Naam van flow module..." : "Naam van testpad..."}
+                placeholder={isLibraryMode ? "Flow module name..." : "Test path name..."}
                 value={pathName}
                 onChange={(e) => setPathName(e.target.value)}
                 disabled={!isEditMode && editingId !== null}
               />
               <input
                 type="text"
-                placeholder="Beschrijving (optioneel)..."
+                placeholder="Description (optional)..."
                 value={pathDescription}
                 onChange={(e) => setPathDescription(e.target.value)}
                 disabled={!isEditMode && editingId !== null}
               />
+              {editingId && onAssignGroup && (
+                <GroupSelector
+                  groups={groups}
+                  selectedGroupId={editingFlow?.groupId}
+                  onSelectGroup={(gid) => onAssignGroup(editingId, gid)}
+                  onCreateGroup={onCreateGroup}
+                  compact
+                />
+              )}
             </div>
           </div>
         </div>
@@ -1062,7 +1037,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                     ...existingTemplate,
                     elements,
                     url: pageUrl,
-                    pageNotes: pageNotes
+                    pageNotes: pageNotes,
+                    updatedAt: new Date().toISOString()
                   }
                   onAddPageTemplate(updatedTemplate)
                 } else {
@@ -1074,7 +1050,8 @@ function FlowBuilder({ onSavePath, onUpdateConnection, isLibraryMode = false, av
                     elements,
                     url: pageUrl,
                     pageNotes: pageNotes,
-                    createdAt: new Date()
+                    createdAt: new Date(),
+                    updatedAt: new Date().toISOString()
                   }
                   onAddPageTemplate(newTemplate)
                 }

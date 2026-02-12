@@ -5,22 +5,21 @@ import './TestStepNode.css'
 interface TestStepNodeProps {
   data: {
     label: string
-    type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'flowTransition' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error'
+    type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error'
     endpointType?: 'success' | 'failure' | 'exit'
     flowReference?: string
-    targetFlowId?: string
     isEntryPoint?: boolean
     isDeadEnd?: boolean
     hasElements?: boolean
     elementCount?: number
+    tags?: string[]
     availableFlows?: Array<{ id: string; name: string; description?: string }>
     onDelete: (id: string) => void
     onLabelChange?: (id: string, newLabel: string) => void
     onEndpointChange?: (id: string, endpointType: 'success' | 'failure' | 'exit' | null) => void
     onFlowReferenceChange?: (id: string, flowId: string) => void
-    onTargetFlowChange?: (id: string, flowId: string) => void
-    onNavigateToFlow?: (flowId: string, nodeId: string) => void
     onEditElements?: (id: string, label: string) => void
+    onTagsChange?: (id: string, tags: string[]) => void
   }
   id: string
 }
@@ -29,6 +28,8 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [label, setLabel] = useState(data.label)
   const [showContextMenu, setShowContextMenu] = useState(false)
+  const [isAddingTag, setIsAddingTag] = useState(false)
+  const [newTag, setNewTag] = useState('')
 
   // Sync local label state with data.label (e.g. after revert or external rename)
   useEffect(() => {
@@ -51,7 +52,6 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
       case 'action': return '⚡'
       case 'decision': return '🔀'
       case 'subflow': return '📦'
-      case 'flowTransition': return '🔗'
       case 'systemAction': return '🖥️'
       case 'externalService': return '🌐'
       case 'eventAsync': return '⏳'
@@ -86,6 +86,34 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
     setShowContextMenu(false)
   }
 
+  const handleAddTag = () => {
+    if (newTag.trim() && data.onTagsChange) {
+      const currentTags = data.tags || []
+      if (!currentTags.includes(newTag.trim())) {
+        data.onTagsChange(id, [...currentTags, newTag.trim()])
+      }
+      setNewTag('')
+      setIsAddingTag(false)
+    }
+  }
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    if (data.onTagsChange) {
+      const currentTags = data.tags || []
+      data.onTagsChange(id, currentTags.filter(t => t !== tagToRemove))
+    }
+  }
+
+  const handleTagKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      handleAddTag()
+    } else if (e.key === 'Escape') {
+      setIsAddingTag(false)
+      setNewTag('')
+    }
+  }
+
   return (
     <div className={`test-step-node type-${data.type}`} onContextMenu={handleContextMenu}>
       {/* Target handles (input) - all sides - all nodes except start */}
@@ -111,11 +139,11 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
       <div className="node-header">
         <span className="node-icon">{getIcon()}</span>
         <span className="node-type">{data.type}</span>
-        {data.isDeadEnd && <span className="dead-end-warning" title="Waarschuwing: Dit pad loopt dood! Voeg een verbinding of eindpunt toe.">⚠️</span>}
+        {data.isDeadEnd && <span className="dead-end-warning" title="Warning: This path is a dead end! Add a connection or endpoint.">⚠️</span>}
         {data.type === 'page' && (
           <span 
             className="element-badge" 
-            title={data.hasElements ? `${data.elementCount} element(en) - klik om te bewerken` : 'Klik om elementen toe te voegen'}
+            title={data.hasElements ? `${data.elementCount} element(s) - click to edit` : 'Click to add elements'}
             onClick={(e) => {
               e.stopPropagation()
               if (data.onEditElements) {
@@ -141,10 +169,48 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
             className="node-label-input"
           />
         ) : (
-          <span title={data.type === 'page' && data.hasElements ? `Dubbelklik om ${data.elementCount} element(en) te bekijken/bewerken` : "Dubbelklik om te bewerken"}>{label}</span>
+          <span title={data.type === 'page' && data.hasElements ? `Double-click to view/edit ${data.elementCount} element(s)` : "Double-click to edit"}>{label}</span>
         )}
       </div>
-      
+
+      {/* Tags section */}
+      {data.onTagsChange && (
+        <div className="node-tags">
+          {(data.tags || []).map(tag => (
+            <span key={tag} className="node-tag">
+              {tag}
+              <button
+                className="tag-remove"
+                onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag); }}
+                title="Remove tag"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          {isAddingTag ? (
+            <input
+              type="text"
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              onKeyDown={handleTagKeyDown}
+              onBlur={() => { if (!newTag.trim()) setIsAddingTag(false); }}
+              placeholder="Tag..."
+              autoFocus
+              className="tag-input"
+            />
+          ) : (
+            <button
+              className="tag-add"
+              onClick={(e) => { e.stopPropagation(); setIsAddingTag(true); }}
+              title="Add tag"
+            >
+              +
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Endpoint type selector */}
       {data.type === 'endpoint' && data.onEndpointChange && (
         <div className="endpoint-selector">
@@ -189,42 +255,14 @@ function TestStepNode({ data, id }: TestStepNodeProps) {
         </div>
       )}
 
-      {/* Flow Transition selector */}
-      {data.type === 'flowTransition' && data.availableFlows && data.onTargetFlowChange && (
-        <div className="flow-transition-selector">
-          <label className="flow-transition-label">Ga naar:</label>
-          <select
-            value={data.targetFlowId || ''}
-            onChange={(e) => data.onTargetFlowChange!(id, e.target.value)}
-            className="flow-select"
-          >
-            {data.availableFlows.map((flow) => (
-              <option key={flow.id} value={flow.id}>
-                {flow.name}
-              </option>
-            ))}
-          </select>
-          {data.targetFlowId && data.onNavigateToFlow && (
-            <button
-              className="btn-navigate-to-flow"
-              onClick={() => data.onNavigateToFlow!(data.targetFlowId!, id)}
-              title="Open deze flow"
-              style={{ pointerEvents: 'auto' }}
-            >
-              ➜ Open Flow
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Context menu for page nodes */}
       {showContextMenu && data.type === 'page' && (
         <div className="context-menu" onClick={(e) => e.stopPropagation()}>
           <button onClick={() => { setIsEditing(true); setShowContextMenu(false); }} className="context-menu-item">
-            ✏️ Bewerk Naam
+            ✏️ Edit Name
           </button>
           <button onClick={handleEditElements} className="context-menu-item">
-            🔧 Bewerk Elementen
+            🔧 Edit Elements
           </button>
         </div>
       )}

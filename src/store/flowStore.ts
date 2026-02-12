@@ -10,7 +10,7 @@ interface FlowState {
   clear: () => void;
 }
 
-export const useFlowStore = create<FlowState>((set, get) => ({
+export const useFlowStore = create<FlowState>((set) => ({
   nodes: [],
   edges: [],
   setNodes: (nodesOrUpdater) => {

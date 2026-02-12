@@ -472,16 +472,6 @@
   background: #006064;
 }
 
-.btn-flow-transition {
-  background: var(--node-transition, #d84315);
-  color: var(--text-on-dark, #ffffff);
-  font-weight: 600;
-}
-
-.btn-flow-transition:hover {
-  background: #bf360c;
-}
-
 .btn-layout {
   padding: 0.4rem 0.75rem;
   background: var(--node-endpoint, #7b1fa2);

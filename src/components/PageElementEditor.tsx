@@ -1,79 +1,19 @@
 import { useState } from 'react'
+import type {
+  Element,
+  ErrorScenario,
+  SuccessScenario,
+  ConditionalScenario,
+  ConditionExpr,
+  ValidationSet,
+} from '../types/domain'
 import './PageElementEditor.css'
 
-export interface ErrorScenario {
-  id: string
-  condition: string // When does this error occur?
-  message: string   // What is the error message?
-  errorCode?: string // Machine-readable error code (e.g. 'ERR_REQUIRED')
-  type?: 'process' | 'field' // Default: 'process'. 'field' = generated from validation rules
-}
+// Re-export types zodat bestaande imports uit dit bestand blijven werken
+export type { Element as PageElement, ErrorScenario, SuccessScenario, ConditionalScenario, ConditionExpr, ValidationRule, ValidationSet } from '../types/domain'
 
-export interface SuccessScenario {
-  id: string
-  condition: string // When is this successful?
-  result: string    // What happens then?
-  type?: 'outcome' | 'field' // Default: 'outcome'. 'field' = field-level success
-}
-
-export interface ConditionalScenario {
-  id: string
-  condition: string // When does this field become required?
-  reason: string    // Why is it required then?
-}
-
-// Schema v2: Page conditions & validation sets
-export interface ConditionExpr {
-  id: string
-  expression: string    // Condition expression, e.g. "customerType === 'business'"
-  description?: string  // Human-readable description
-}
-
-export interface ValidationRule {
-  id: string
-  type: 'required' | 'minLength' | 'maxLength' | 'pattern' | 'min' | 'max' | 'custom'
-  value?: string | number
-  errorCode?: string
-  message?: string
-}
-
-export interface ValidationSet {
-  id: string
-  name: string
-  rules: ValidationRule[]
-}
-
-export interface PageElement {
-  id: string
-  name: string
-  type: 'input' | 'checkbox' | 'radio' | 'dropdown' | 'upload' | 'button' | 'link' | 'textarea' | 'datepicker' | 'search' | 'slider' | 'toggle' | 'label'
-  selector: string
-  xpath?: string                    // Fallback selector from extension
-  action?: 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'hover' | 'upload' | 'read'
-  testValue?: string                 // Single value (backward compat)
-  testValues?: string[]              // Multiple test values
-  placeholder?: string              // Placeholder text of input fields
-  options?: string[]                // Dropdown/radio options
-  validation?: {                    // HTML5 validation attributes
-    required?: boolean
-    pattern?: string
-    minLength?: number
-    maxLength?: number
-    min?: number
-    max?: number
-  }
-  requirementType?: 'required' | 'conditional' | 'optional'
-  conditionalScenarios?: ConditionalScenario[]
-  errorScenarios?: ErrorScenario[]
-  successScenarios?: SuccessScenario[]
-  successBehavior?: string
-  notes?: string
-  // Schema v2: conditions & validation sets
-  requiredWhen?: ConditionExpr[]
-  visibleWhen?: ConditionExpr[]
-  enabledWhen?: ConditionExpr[]
-  validationSetId?: string
-}
+// Lokale alias zodat de code hieronder ongewijzigd blijft
+type PageElement = Element
 
 interface PageElementEditorProps {
   pageName: string
@@ -432,7 +372,7 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content page-element-editor" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>📝 Pagina bewerken</h2>
+          <h2>📝 Edit Page</h2>
           <button className="btn-close" onClick={onClose}>✕</button>
         </div>
 
@@ -440,15 +380,15 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
           {!editingElement ? (
             <>
               <div className="page-details-section">
-                <h3>📄 Pagina details</h3>
+                <h3>📄 Page details</h3>
                 <div className="page-details-form">
                   <div className="form-group-inline">
-                    <label>📄 Pagina naam *</label>
+                    <label>📄 Page name *</label>
                     <input
                       type="text"
                       value={localLabel}
                       onChange={(e) => setLocalLabel(e.target.value)}
-                      placeholder="Naam van de pagina"
+                      placeholder="Name of the page"
                       className="page-detail-input"
                     />
                   </div>
@@ -464,12 +404,12 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                     />
                   </div>
                   <div className="form-group-inline">
-                    <label>📝 Notities</label>
+                    <label>📝 Notes</label>
                     <textarea
                       value={localPageNotes}
                       onChange={(e) => setLocalPageNotes(e.target.value)}
                       onBlur={() => onSave(localElements, localPageUrl, localPageNotes, localLabel)}
-                      placeholder="Extra informatie over deze pagina..."
+                      placeholder="Additional information about this page..."
                       rows={2}
                       className="page-detail-textarea"
                     />
@@ -764,9 +704,11 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                 </small>
               </div>
 
-              {editingElement.requirementType === 'conditional' && (
+              {(editingElement.requirementType === 'conditional' || editingElement.requirementType === 'required') && (
                 <div className="form-group">
-                  <label>🟡 Conditional Requirements ({editingElement.conditionalScenarios?.length || 0})</label>
+                  <label>
+                    {editingElement.requirementType === 'required' ? '🔴' : '🟡'} {editingElement.requirementType === 'required' ? 'Required When' : 'Conditional Requirements'} ({editingElement.conditionalScenarios?.length || 0})
+                  </label>
                   <div className="conditional-scenarios-list">
                     {editingElement.conditionalScenarios && editingElement.conditionalScenarios.length > 0 ? (
                       <div className="conditionals-grid">
@@ -788,7 +730,11 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                         ))}
                       </div>
                     ) : (
-                      <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>No conditions added yet. When does this field become required?</p>
+                      <p style={{ color: '#999', fontSize: '0.9rem', margin: '8px 0' }}>
+                        {editingElement.requirementType === 'required'
+                          ? 'No conditions added yet. Under what circumstances is this field required?'
+                          : 'No conditions added yet. When does this field become required?'}
+                      </p>
                     )}
 
                     {!isAddingConditional ? (
@@ -824,40 +770,6 @@ export function PageElementEditor({ pageName, elements, pageUrl = '', pageNotes 
                   </div>
                 </div>
               )}
-
-              {/* Required When (expression-based conditions) */}
-              <div className="form-group">
-                <label>🔶 Required When ({editingElement.requiredWhen?.length || 0})</label>
-                <div className="condition-list-section">
-                  {editingElement.requiredWhen && editingElement.requiredWhen.length > 0 ? (
-                    <div className="conditions-grid">
-                      {editingElement.requiredWhen.map(cond => (
-                        <div key={cond.id} className="condition-expr-item condition-required">
-                          <div className="condition-expr-content">
-                            <code>{cond.expression}</code>
-                            {cond.description && <p>{cond.description}</p>}
-                          </div>
-                          <button type="button" onClick={() => handleDeleteCondition('requiredWhen', cond.id)} className="btn-delete-condition" title="Delete">🗑️</button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="condition-empty">No required-when conditions</p>
-                  )}
-                  {isAddingConditionFor === 'requiredWhen' ? (
-                    <div className="condition-form">
-                      <input type="text" value={editingCondition?.expression || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, expression: e.target.value })} placeholder="Expression, e.g.: customerType === 'business'" className="condition-input" />
-                      <input type="text" value={editingCondition?.description || ''} onChange={(e) => setEditingCondition({ ...editingCondition!, description: e.target.value })} placeholder="Description (optional)" className="condition-input" />
-                      <div className="condition-buttons">
-                        <button type="button" onClick={handleSaveCondition} className="btn-save-condition">✅ Add</button>
-                        <button type="button" onClick={() => { setEditingCondition(null); setIsAddingConditionFor(null); }} className="btn-cancel-condition">❌ Cancel</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => handleAddCondition('requiredWhen')} className="btn-add-condition btn-add-condition-required">➕ Add Required When</button>
-                  )}
-                </div>
-              </div>
 
               {/* Visibility Section */}
               <div className="form-group">

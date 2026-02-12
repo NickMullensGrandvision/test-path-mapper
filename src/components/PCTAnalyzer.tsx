@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { TestPath } from '../App'
+import type { Flow } from '../types/domain'
 import { analyzePCT, generateTestCases, PCTAnalysis } from '../utils/pctAnalyzer'
 import './PCTAnalyzer.css'
+
+type TestPath = Flow
 
 interface PCTAnalyzerProps {
   paths: TestPath[]
@@ -15,7 +17,7 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
   const handleAnalyze = () => {
     const path = paths.find(p => p.id === selectedPath)
     if (!path) {
-      alert('Selecteer eerst een testpad')
+      alert('Please select a test path first')
       return
     }
 
@@ -69,35 +71,35 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
 
   return (
     <div className="pct-analyzer">
-      <h2>🔍 Process Cycle Test (PCT) Analyse</h2>
+      <h2>🔍 Process Cycle Test (PCT) Analysis</h2>
       
       <div className="pct-info-box">
-        <h3>Wat is PCT?</h3>
+        <h3>What is PCT?</h3>
         <p>
-          Process Cycle Test is een black-box test techniek voor het analyseren en testen 
-          van processen. PCT helpt bij het identificeren van:
+          Process Cycle Test is a black-box testing technique for analyzing and testing
+          processes. PCT helps identify:
         </p>
         <ul>
-          <li><strong>Alle mogelijke paden</strong> door het proces</li>
-          <li><strong>Decision coverage</strong> - Zijn beide uitkomsten van beslissingen getest?</li>
-          <li><strong>Loops</strong> - Herhalingen in het proces</li>
-          <li><strong>Test completeness</strong> - Welk percentage van paden is getest?</li>
+          <li><strong>All possible paths</strong> through the process</li>
+          <li><strong>Decision coverage</strong> - Are both outcomes of decisions tested?</li>
+          <li><strong>Loops</strong> - Repetitions in the process</li>
+          <li><strong>Test completeness</strong> - What percentage of paths is tested?</li>
         </ul>
       </div>
 
       <div className="pct-controls">
         <div className="control-group">
-          <label htmlFor="path-select">Selecteer Testpad:</label>
+          <label htmlFor="path-select">Select Test Path:</label>
           <select 
             id="path-select"
             value={selectedPath}
             onChange={(e) => setSelectedPath(e.target.value)}
             className="path-selector"
           >
-            <option value="">-- Kies een testpad --</option>
+            <option value="">-- Choose a test path --</option>
             {regularPaths.map(path => (
               <option key={path.id} value={path.id}>
-                {path.name} ({path.steps.length} stappen)
+                {path.name} ({path.steps.length} steps)
               </option>
             ))}
           </select>
@@ -106,14 +108,14 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
             disabled={!selectedPath}
             className="btn-analyze"
           >
-            🔍 Analyseer
+            🔍 Analyze
           </button>
         </div>
       </div>
 
       {analysis && (
         <div className="pct-results">
-          <h3>📊 Analyse Resultaten</h3>
+          <h3>📊 Analysis Results</h3>
           
           <div className="coverage-grid">
             <div className="coverage-card">
@@ -127,7 +129,7 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
                   {analysis.pathCoverage.toFixed(1)}%
                 </div>
                 <div className="coverage-detail">
-                  {analysis.allPaths.filter(p => p.isTested).length} / {analysis.allPaths.length} paden getest
+                  {analysis.allPaths.filter(p => p.isTested).length} / {analysis.allPaths.length} paths tested
                 </div>
               </div>
             </div>
@@ -143,7 +145,7 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
                   {analysis.decisionCoveragePercentage.toFixed(1)}%
                 </div>
                 <div className="coverage-detail">
-                  {analysis.decisionCoverage.filter(d => d.truePath && d.falsePath).length} / {analysis.decisionCoverage.length} volledig getest
+                  {analysis.decisionCoverage.filter(d => d.truePath && d.falsePath).length} / {analysis.decisionCoverage.length} fully tested
                 </div>
               </div>
             </div>
@@ -151,12 +153,12 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
             <div className="coverage-card">
               <div className="coverage-icon">🔄</div>
               <div className="coverage-content">
-                <div className="coverage-label">Gedetecteerde Loops</div>
+                <div className="coverage-label">Detected Loops</div>
                 <div className="coverage-value">
                   {analysis.loops.length}
                 </div>
                 <div className="coverage-detail">
-                  {analysis.loops.length > 0 ? 'Test met 0x, 1x, 2+ iteraties' : 'Geen loops gevonden'}
+                  {analysis.loops.length > 0 ? 'Test with 0x, 1x, 2+ iterations' : 'No loops found'}
                 </div>
               </div>
             </div>
@@ -164,12 +166,12 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
             <div className="coverage-card">
               <div className="coverage-icon">📋</div>
               <div className="coverage-content">
-                <div className="coverage-label">Totaal Paden</div>
+                <div className="coverage-label">Total Paths</div>
                 <div className="coverage-value">
                   {analysis.allPaths.length}
                 </div>
                 <div className="coverage-detail">
-                  Te testen varianten
+                  Variants to test
                 </div>
               </div>
             </div>
@@ -177,12 +179,12 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
 
           <div className="pct-section">
             <div className="section-header">
-              <h4>🛣️ Alle Paden ({analysis.allPaths.length})</h4>
+              <h4>🛣️ All Paths ({analysis.allPaths.length})</h4>
               <button 
                 onClick={() => setShowTestCases(!showTestCases)}
                 className="btn-toggle"
               >
-                {showTestCases ? '▼ Verberg' : '▶ Toon Details'}
+                {showTestCases ? '▼ Hide' : '▶ Show Details'}
               </button>
             </div>
             
@@ -198,18 +200,18 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
                   return (
                     <div key={path.id} className="path-item">
                       <div className="path-item-header">
-                        <span className="path-number">Pad {index + 1}</span>
+                        <span className="path-number">Path {index + 1}</span>
                         <button 
                           className={`path-status-btn ${path.isTested ? 'tested' : 'untested'}`}
                           onClick={() => togglePathTested(path.id)}
-                          title="Klik om status te wijzigen"
+                          title="Click to change status"
                         >
-                          {path.isTested ? '✅ Getest' : '❌ Te testen'}
+                          {path.isTested ? '✅ Tested' : '❌ To test'}
                         </button>
                       </div>
                       <div className="path-description">{path.description}</div>
                       <div className="path-full-route">{stepDetails}</div>
-                      <div className="path-steps-count">{path.steps.length} stappen</div>
+                      <div className="path-steps-count">{path.steps.length} steps</div>
                     </div>
                   )
                 })}
@@ -248,9 +250,9 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
 
           {analysis.loops.length > 0 && (
             <div className="pct-section warning">
-              <h4>🔄 Gedetecteerde Loops</h4>
+              <h4>🔄 Detected Loops</h4>
               <p className="loop-warning">
-                ⚠️ <strong>Let op:</strong> Test loops met minimaal 0x, 1x en 2+ iteraties
+                ⚠️ <strong>Note:</strong> Test loops with at least 0x, 1x and 2+ iterations
               </p>
               <div className="loops-list">
                 {analysis.loops.map(loop => (
@@ -275,8 +277,8 @@ function PCTAnalyzer({ paths }: PCTAnalyzerProps) {
 
       {!analysis && regularPaths.length === 0 && (
         <div className="empty-state">
-          <p>Geen testpaden beschikbaar om te analyseren.</p>
-          <p>Maak eerst een testpad in de Flow Builder!</p>
+          <p>No test paths available for analysis.</p>
+          <p>Create a test path in the Flow Builder first!</p>
         </div>
       )}
     </div>

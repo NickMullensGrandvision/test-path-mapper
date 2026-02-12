@@ -4,56 +4,25 @@ import PathTracker from './components/PathTracker'
 import MetricsDashboard from './components/MetricsDashboard'
 import FlowLibrary from './components/FlowLibrary'
 import PCTAnalyzer from './components/PCTAnalyzer'
-import FlowSequencer, { TestSequence } from './components/FlowSequencer'
-import { NodeLibrary, NodeTemplate } from './components/NodeLibrary'
-import type { ValidationSet } from './components/PageElementEditor'
+import FlowSequencer from './components/FlowSequencer'
+import { NodeLibrary } from './components/NodeLibrary'
 import { loadAndMigrateFromStorage, CURRENT_SCHEMA_VERSION } from './utils/schemaMigration'
+import type { Flow, FlowStep, FlowGroup, Page, Element, FlowSequence, ValidationSet } from './types/domain'
 import './App.css'
 
-export interface FlowConnection {
-  id: string
-  sourceFlowId: string
-  sourceNodeId: string
-  targetFlowId: string
-  targetNodeId?: string // Welke node in de doelflow waar entry point naartoe verbindt
-  createdAt: Date
-}
-
-export interface TestPath {
-  id: string
-  name: string
-  steps: TestStep[]
-  edges?: Array<{ source: string; target: string; sourceHandle?: string; targetHandle?: string }>
-  createdAt: Date
-  isSubFlow?: boolean
-  description?: string
-  connections?: FlowConnection[] // Koppelingen naar andere flows
-}
-
-export interface TestStep {
-  id: string
-  label: string
-  type: 'page' | 'action' | 'decision' | 'endpoint' | 'subflow' | 'start' | 'flowTransition' | 'entryPoint' | 'systemAction' | 'externalService' | 'eventAsync' | 'error'
-  endpointType?: 'success' | 'failure' | 'exit'
-  flowReference?: string
-  targetFlowId?: string
-  expectedResult?: string
-  actualResult?: string
-  duration?: number
-  status?: 'pending' | 'passed' | 'failed'
-  position?: { x: number; y: number }
-}
+// Re-export legacy type aliases zodat componenten die vanuit '../App' importeren blijven werken
+export type { Flow as TestPath, FlowStep as TestStep, FlowGroup as TestPathGroup } from './types/domain'
 
 // Synchroniseer template-wijzigingen naar alle flows
 function syncPageTemplateToFlows({
   oldLabel,
   newLabel,
   newElements
-}, testPaths) {
+}: { oldLabel: string; newLabel: string; newElements?: Element[] }, testPaths: Flow[]) {
   let changed = false;
-  const updatedPaths = testPaths.map(flow => {
+  const updatedPaths = testPaths.map((flow: Flow) => {
     let flowChanged = false;
-    const updatedSteps = flow.steps.map(step => {
+    const updatedSteps = flow.steps.map((step: FlowStep) => {
       if (step.type === 'page' && step.label === oldLabel) {
         flowChanged = true;
         changed = true;
@@ -72,18 +41,18 @@ function syncPageTemplateToFlows({
 
 function App() {
   const [activeTab, setActiveTab] = useState<'builder' | 'tracker' | 'metrics' | 'library' | 'pct' | 'sequencer' | 'nodeLibrary'>('builder')
-  const [testPaths, setTestPaths] = useState<TestPath[]>(() => {
+  const [testPaths, setTestPaths] = useState<Flow[]>(() => {
     const saved = localStorage.getItem('testPaths')
     if (saved) {
       return JSON.parse(saved)
     }
-    
+
     // Demo data als localStorage leeg is
-    const demoData: TestPath[] = [
+    const demoData: Flow[] = [
       {
         id: 'demo-flow-1',
         name: 'Test Flow',
-        description: 'Demo flow om te testen',
+        description: 'Demo flow for testing',
         steps: [
           {
             id: 'start-1',
@@ -95,21 +64,21 @@ function App() {
           {
             id: 'page-1',
             type: 'page',
-            label: 'Open Pagina',
+            label: 'Open Page',
             status: 'pending',
             position: { x: 250, y: 150 }
           },
           {
             id: 'action-1',
             type: 'action',
-            label: 'Klik Button',
+            label: 'Click Button',
             status: 'pending',
             position: { x: 250, y: 250 }
           },
           {
             id: 'endpoint-1',
             type: 'endpoint',
-            label: 'Succes',
+            label: 'Success',
             endpointType: 'success',
             status: 'pending',
             position: { x: 250, y: 350 }
@@ -120,18 +89,18 @@ function App() {
           { source: 'page-1', target: 'action-1' },
           { source: 'action-1', target: 'endpoint-1' }
         ],
-        connections: [],
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date().toISOString()
       }
     ]
     localStorage.setItem('testPaths', JSON.stringify(demoData))
     return demoData
   })
-  const [testSequences, setTestSequences] = useState<TestSequence[]>(() => {
+  const [testSequences, setTestSequences] = useState<FlowSequence[]>(() => {
     const saved = localStorage.getItem('testSequences')
     return saved ? JSON.parse(saved) : []
   })
-  const [nodeTemplates, setNodeTemplates] = useState<NodeTemplate[]>(() => {
+  const [nodeTemplates, setNodeTemplates] = useState<Page[]>(() => {
     const saved = localStorage.getItem('nodeTemplates')
     return saved ? JSON.parse(saved) : []
   })
@@ -139,7 +108,11 @@ function App() {
     const saved = localStorage.getItem('validationSets')
     return saved ? JSON.parse(saved) : []
   })
-  const [editingFlow, setEditingFlow] = useState<TestPath | null>(null)
+  const [testPathGroups, setTestPathGroups] = useState<FlowGroup[]>(() => {
+    const saved = localStorage.getItem('testPathGroups')
+    return saved ? JSON.parse(saved) : []
+  })
+  const [editingFlow, setEditingFlow] = useState<Flow | null>(null)
 
   // Run schema migration on first load
   useEffect(() => {
@@ -148,6 +121,7 @@ function App() {
       const migrated = loadAndMigrateFromStorage()
       setNodeTemplates(migrated.nodeTemplates)
       setValidationSets(migrated.validationSets)
+      setTestPathGroups(migrated.testPathGroups)
       localStorage.setItem('schemaVersion', String(CURRENT_SCHEMA_VERSION))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +129,7 @@ function App() {
 
   // Auto-import existing pages from flows into library
   useEffect(() => {
-    const existingPages = new Map<string, NodeTemplate>()
+    const existingPages = new Map<string, Page>()
     
     // Collect all unique page nodes from all flows
     testPaths.forEach(flow => {
@@ -165,14 +139,15 @@ function App() {
             id: `imported_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             label: step.label,
             type: 'page',
-            createdAt: new Date()
+            createdAt: new Date(),
+            updatedAt: new Date().toISOString()
           })
         }
       })
     })
     
     // Add pages that aren't already in templates
-    const newTemplates: NodeTemplate[] = []
+    const newTemplates: Page[] = []
     existingPages.forEach(page => {
       const alreadyExists = nodeTemplates.some(t => t.label === page.label)
       if (!alreadyExists) {
@@ -188,15 +163,13 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [testPaths.length]) // Run when number of testPaths changes
 
-  const addTestPath = (path: TestPath) => {
+  const addTestPath = (path: Flow) => {
     let newPaths
     const existingIndex = testPaths.findIndex(p => p.id === path.id)
-    let isNew = false;
     if (existingIndex !== -1) {
       newPaths = testPaths.map(p => p.id === path.id ? path : p)
     } else {
       newPaths = [...testPaths, path]
-      isNew = true;
     }
     setTestPaths(newPaths)
     localStorage.setItem('testPaths', JSON.stringify(newPaths))
@@ -219,7 +192,8 @@ function App() {
           id: `imported_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
           label,
           type: 'page',
-          createdAt: new Date()
+          createdAt: new Date(),
+          updatedAt: new Date().toISOString()
         });
         added = true;
       }
@@ -242,17 +216,17 @@ function App() {
     localStorage.setItem('testPaths', JSON.stringify(newPaths))
   }
 
-  const duplicateTestPath = (path: TestPath) => {
+  const duplicateTestPath = (path: Flow) => {
     const newId = `path_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     // Maak een mapping van oude step IDs naar nieuwe
     const idMap = new Map<string, string>()
     path.steps.forEach(step => {
       idMap.set(step.id, `${step.id}_copy_${Math.random().toString(36).substr(2, 6)}`)
     })
-    const duplicated: TestPath = {
+    const duplicated: Flow = {
       ...path,
       id: newId,
-      name: `${path.name} (kopie)`,
+      name: `${path.name} (copy)`,
       steps: path.steps.map(step => ({
         ...step,
         id: idMap.get(step.id)!
@@ -262,15 +236,15 @@ function App() {
         source: idMap.get(edge.source) || edge.source,
         target: idMap.get(edge.target) || edge.target
       })),
-      connections: [],
-      createdAt: new Date()
+      createdAt: new Date(),
+      updatedAt: new Date().toISOString()
     }
     const newPaths = [...testPaths, duplicated]
     setTestPaths(newPaths)
     localStorage.setItem('testPaths', JSON.stringify(newPaths))
   }
 
-  const editTestPath = (path: TestPath) => {
+  const editTestPath = (path: Flow) => {
     setEditingFlow(path)
     setActiveTab('builder')
     // Activeer direct bewerkmodus
@@ -280,7 +254,7 @@ function App() {
     }, 0)
   }
 
-  const addSequence = (sequence: TestSequence) => {
+  const addSequence = (sequence: FlowSequence) => {
     const newSequences = [...testSequences, sequence]
     setTestSequences(newSequences)
     localStorage.setItem('testSequences', JSON.stringify(newSequences))
@@ -293,7 +267,7 @@ function App() {
   }
 
   // Template toevoegen of bijwerken, met sync naar flows
-  const addNodeTemplate = (template: NodeTemplate, oldLabel?: string) => {
+  const addNodeTemplate = (template: Page, oldLabel?: string) => {
     // Bepaal of het een rename is
     const existingIndex = nodeTemplates.findIndex(t => t.label === (oldLabel || template.label))
     let newTemplates
@@ -362,59 +336,53 @@ function App() {
     localStorage.setItem('validationSets', JSON.stringify(newSets))
   }
 
-  const navigateToFlow = (flowId: string, sourceFlowId?: string, sourceNodeId?: string) => {
-    const targetFlow = testPaths.find(p => p.id === flowId)
-    if (targetFlow) {
-      // Als we een bron hebben, registreer de koppeling
-      if (sourceFlowId && sourceNodeId) {
-        const updatedPaths = testPaths.map(path => {
-          if (path.id === sourceFlowId) {
-            const existingConnection = (path.connections || []).find(
-              conn => conn.sourceNodeId === sourceNodeId && conn.targetFlowId === flowId
-            )
-            
-            if (existingConnection) {
-              return path
-            }
-            
-            const connection: FlowConnection = {
-              id: `conn_${Date.now()}`,
-              sourceFlowId,
-              sourceNodeId,
-              targetFlowId: flowId,
-              createdAt: new Date()
-            }
-            
-            const newConnections = [...(path.connections || []), connection]
-            return {
-              ...path,
-              connections: newConnections
-            }
-          }
-          return path
-        })
-        
-        setTestPaths(updatedPaths)
-        localStorage.setItem('testPaths', JSON.stringify(updatedPaths))
-      }
-      
-      editTestPath(targetFlow)
-    }
+  // --- Groepbeheer ---
+  const addGroup = (group: FlowGroup) => {
+    const newGroups = [...testPathGroups, group]
+    setTestPathGroups(newGroups)
+    localStorage.setItem('testPathGroups', JSON.stringify(newGroups))
   }
 
-  const updateFlowConnection = (sourceFlowId: string, connectionId: string, targetNodeId: string) => {
-    const updatedPaths = testPaths.map(path => {
-      if (path.id === sourceFlowId && path.connections) {
-        const updatedConnections = path.connections.map(conn => 
-          conn.id === connectionId ? { ...conn, targetNodeId } : conn
-        )
-        return { ...path, connections: updatedConnections }
-      }
-      return path
-    })
-    
+  const renameGroup = (id: string, newName: string) => {
+    const newGroups = testPathGroups.map(g =>
+      g.id === id ? { ...g, name: newName } : g
+    )
+    setTestPathGroups(newGroups)
+    localStorage.setItem('testPathGroups', JSON.stringify(newGroups))
+  }
+
+  const updateGroupColor = (id: string, color: string) => {
+    const newGroups = testPathGroups.map(g =>
+      g.id === id ? { ...g, color } : g
+    )
+    setTestPathGroups(newGroups)
+    localStorage.setItem('testPathGroups', JSON.stringify(newGroups))
+  }
+
+  const deleteGroup = (id: string) => {
+    // Verwijder groep-referentie van alle flows in deze groep
+    const updatedPaths = testPaths.map(p =>
+      p.groupId === id ? { ...p, groupId: undefined } : p
+    )
     setTestPaths(updatedPaths)
     localStorage.setItem('testPaths', JSON.stringify(updatedPaths))
+
+    // Verwijder de groep zelf
+    const newGroups = testPathGroups.filter(g => g.id !== id)
+    setTestPathGroups(newGroups)
+    localStorage.setItem('testPathGroups', JSON.stringify(newGroups))
+  }
+
+  const assignFlowToGroup = (flowId: string, groupId: string | undefined) => {
+    const updatedPaths = testPaths.map(p =>
+      p.id === flowId ? { ...p, groupId } : p
+    )
+    setTestPaths(updatedPaths)
+    localStorage.setItem('testPaths', JSON.stringify(updatedPaths))
+    // Update editingFlow als die actief is
+    if (editingFlow && editingFlow.id === flowId) {
+      setEditingFlow({ ...editingFlow, groupId })
+    }
   }
 
   return (
@@ -427,18 +395,18 @@ function App() {
               <button onClick={() => {
                 const evt = new CustomEvent('saveFlowBuilder')
                 window.dispatchEvent(evt)
-              }} className="btn-save">💾 Opslaan</button>
+              }} className="btn-save">💾 Save</button>
               <button onClick={() => {
                 const evt = new CustomEvent('newFlowBuilder')
                 window.dispatchEvent(evt)
-              }} className="btn-new">➕ Nieuwe Flow</button>
+              }} className="btn-new">➕ New Flow</button>
               {/* Bewerken knop tonen als een flow geselecteerd is en niet in edit mode */}
               {editingFlow && (
                 <button onClick={() => {
                   // Zet FlowBuilder in edit mode via event
                   const evt = new CustomEvent('editFlowBuilder')
                   window.dispatchEvent(evt)
-                }} className="btn-edit">✏️ Bewerken</button>
+                }} className="btn-edit">✏️ Edit</button>
               )}
             </div>
           )}
@@ -464,7 +432,7 @@ function App() {
             className={activeTab === 'pct' ? 'active' : ''} 
             onClick={() => setActiveTab('pct')}
           >
-            PCT Analyse
+            PCT Analysis
           </button>
           <button 
             className={activeTab === 'sequencer' ? 'active' : ''} 
@@ -476,19 +444,20 @@ function App() {
             className={activeTab === 'nodeLibrary' ? 'active' : ''} 
             onClick={() => setActiveTab('nodeLibrary')}
           >
-            📄 Pagina Bibliotheek ({nodeTemplates.length})
+            📄 Page Library ({nodeTemplates.length})
           </button>
           <button 
             className="btn-danger"
             onClick={() => {
-              if (confirm('Alle data verwijderen? Dit kan niet ongedaan worden!')) {
+              if (confirm('Delete all data? This cannot be undone!')) {
                 localStorage.clear()
                 setTestPaths([])
                 setTestSequences([])
                 setNodeTemplates([])
+                setTestPathGroups([])
               }
             }}
-            title="Verwijder alle data"
+            title="Delete all data"
           >
             🗑️
           </button>
@@ -499,20 +468,33 @@ function App() {
         {activeTab === 'builder' && (
           <FlowBuilder
             onSavePath={addTestPath}
-            onUpdateConnection={updateFlowConnection}
             availableFlows={testPaths}
             editingFlow={editingFlow}
-            currentFlowId={editingFlow?.id}
             onCancelEdit={() => setEditingFlow(null)}
-            onNavigateToFlow={navigateToFlow}
             pageTemplates={nodeTemplates}
             onAddPageTemplate={addNodeTemplate}
             onRenamePageTemplate={renameNodeTemplate}
             validationSets={validationSets}
+            groups={testPathGroups}
+            onAssignGroup={assignFlowToGroup}
+            onCreateGroup={addGroup}
           />
         )}
-        {activeTab === 'tracker' && <PathTracker paths={testPaths} onDeletePath={deleteTestPath} onEditPath={editTestPath} onDuplicatePath={duplicateTestPath} />}
-        {activeTab === 'metrics' && <MetricsDashboard paths={testPaths} />}
+        {activeTab === 'tracker' && (
+          <PathTracker
+            paths={testPaths}
+            groups={testPathGroups}
+            onDeletePath={deleteTestPath}
+            onEditPath={editTestPath}
+            onDuplicatePath={duplicateTestPath}
+            onAssignGroup={assignFlowToGroup}
+            onAddGroup={addGroup}
+            onRenameGroup={renameGroup}
+            onDeleteGroup={deleteGroup}
+            onUpdateGroupColor={updateGroupColor}
+          />
+        )}
+        {activeTab === 'metrics' && <MetricsDashboard paths={testPaths} groups={testPathGroups} />}
         {activeTab === 'pct' && <PCTAnalyzer paths={testPaths} />}
         {activeTab === 'sequencer' && (
           <FlowSequencer 
@@ -541,13 +523,15 @@ function App() {
               availableFlows={testPaths}
               editingFlow={editingFlow && editingFlow.isSubFlow ? editingFlow : null}
               onCancelEdit={() => setEditingFlow(null)}
-              onNavigateToFlow={navigateToFlow}
               pageTemplates={nodeTemplates}
               onAddPageTemplate={addNodeTemplate}
               onRenamePageTemplate={renameNodeTemplate}
               validationSets={validationSets}
+              groups={testPathGroups}
+              onAssignGroup={assignFlowToGroup}
+              onCreateGroup={addGroup}
             />
-            <FlowLibrary flows={testPaths.filter(p => p.isSubFlow)} onDelete={deleteTestPath} onEdit={editTestPath} />
+            <FlowLibrary flows={testPaths.filter(p => p.isSubFlow)} groups={testPathGroups} onDelete={deleteTestPath} onEdit={editTestPath} />
           </>
         )}
       </main>

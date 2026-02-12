@@ -6,15 +6,18 @@
  * losing data.
  */
 
-import type { PageElement, ValidationSet } from '../components/PageElementEditor'
+import type { Element, ValidationSet } from '../types/domain'
 
-export const CURRENT_SCHEMA_VERSION = 2
+type PageElement = Element
+
+export const CURRENT_SCHEMA_VERSION = 4
 
 export interface ProjectData {
   schemaVersion?: number
   testPaths?: any[]
   nodeTemplates?: any[]
   validationSets?: ValidationSet[]
+  testPathGroups?: any[]
 }
 
 /**
@@ -80,7 +83,7 @@ export function migrateProjectData(data: ProjectData): { data: ProjectData; migr
   const version = data.schemaVersion || 1
   let migrated = false
 
-  if (version < CURRENT_SCHEMA_VERSION) {
+  if (version < 2) {
     migrated = true
 
     // Migrate nodeTemplates
@@ -100,7 +103,43 @@ export function migrateProjectData(data: ProjectData): { data: ProjectData; migr
     if (!data.validationSets) {
       data.validationSets = []
     }
+  }
 
+  if (version < 3) {
+    migrated = true
+
+    // v3: Initialize testPathGroups if missing
+    if (!data.testPathGroups) {
+      data.testPathGroups = []
+    }
+  }
+
+  if (version < 4) {
+    migrated = true
+    const now = new Date().toISOString()
+
+    // v4: Voeg updatedAt toe aan bestaande flows
+    if (data.testPaths) {
+      data.testPaths = data.testPaths.map((flow: any) => {
+        if (!flow.updatedAt) {
+          return { ...flow, updatedAt: flow.createdAt ? new Date(flow.createdAt).toISOString() : now }
+        }
+        return flow
+      })
+    }
+
+    // v4: Voeg updatedAt toe aan bestaande page templates
+    if (data.nodeTemplates) {
+      data.nodeTemplates = data.nodeTemplates.map((template: any) => {
+        if (!template.updatedAt) {
+          return { ...template, updatedAt: template.createdAt ? new Date(template.createdAt).toISOString() : now }
+        }
+        return template
+      })
+    }
+  }
+
+  if (migrated) {
     data.schemaVersion = CURRENT_SCHEMA_VERSION
   }
 
@@ -115,6 +154,7 @@ export function loadAndMigrateFromStorage(): {
   testPaths: any[]
   nodeTemplates: any[]
   validationSets: ValidationSet[]
+  testPathGroups: any[]
   schemaVersion: number
 } {
   const raw: ProjectData = {
@@ -122,16 +162,23 @@ export function loadAndMigrateFromStorage(): {
     testPaths: JSON.parse(localStorage.getItem('testPaths') || '[]'),
     nodeTemplates: JSON.parse(localStorage.getItem('nodeTemplates') || '[]'),
     validationSets: JSON.parse(localStorage.getItem('validationSets') || '[]'),
+    testPathGroups: JSON.parse(localStorage.getItem('testPathGroups') || '[]'),
   }
 
   const { data, migrated } = migrateProjectData(raw)
 
   if (migrated) {
+    if (data.testPaths) {
+      localStorage.setItem('testPaths', JSON.stringify(data.testPaths))
+    }
     if (data.nodeTemplates) {
       localStorage.setItem('nodeTemplates', JSON.stringify(data.nodeTemplates))
     }
     if (data.validationSets) {
       localStorage.setItem('validationSets', JSON.stringify(data.validationSets))
+    }
+    if (data.testPathGroups) {
+      localStorage.setItem('testPathGroups', JSON.stringify(data.testPathGroups))
     }
     localStorage.setItem('schemaVersion', String(CURRENT_SCHEMA_VERSION))
   }
@@ -140,6 +187,7 @@ export function loadAndMigrateFromStorage(): {
     testPaths: data.testPaths || [],
     nodeTemplates: data.nodeTemplates || [],
     validationSets: data.validationSets || [],
+    testPathGroups: data.testPathGroups || [],
     schemaVersion: data.schemaVersion || CURRENT_SCHEMA_VERSION,
   }
 }

@@ -1,15 +1,18 @@
 import * as XLSX from 'xlsx'
-import { TestStep } from '../App'
 import { Edge } from 'reactflow'
-import type { PageElement, ValidationSet, ConditionExpr } from '../components/PageElementEditor'
-import type { NodeTemplate } from '../components/NodeLibrary'
+import type { FlowStep, Element, Page, ValidationSet, ConditionExpr } from '../types/domain'
+
+// Lokale aliases
+type TestStep = FlowStep
+type PageElement = Element
+type NodeTemplate = Page
 
 export interface ExcelRow {
   Omschrijving: string
   Type: string
-  'Eindpunt Type'?: string
-  Beschrijving?: string
-  'Volgende Stap'?: string
+  'Endpoint Type'?: string
+  Description?: string
+  'Next Step'?: string
   Swimlane?: string
 }
 
@@ -31,7 +34,7 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
         const jsonData: ExcelRow[] = XLSX.utils.sheet_to_json(worksheet)
 
         // Deduplicate rows by label: merge rows with the same Omschrijving
-        // Keep the first occurrence for node properties, collect all Volgende Stap values
+        // Keep the first occurrence for node properties, collect all Next Step values
         const labelMap = new Map<string, { row: ExcelRow, nextSteps: string[] }>()
         const orderedLabels: string[] = []
 
@@ -40,10 +43,10 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
           const key = label.toLowerCase()
 
           if (labelMap.has(key)) {
-            // Merge: add additional Volgende Stap connections
+            // Merge: add additional Next Step connections
             const existing = labelMap.get(key)!
-            if (row['Volgende Stap']) {
-              const newNextSteps = row['Volgende Stap'].split(',').map(s => s.trim())
+            if (row['Next Step']) {
+              const newNextSteps = row['Next Step'].split(',').map(s => s.trim())
               newNextSteps.forEach(ns => {
                 if (!existing.nextSteps.includes(ns)) {
                   existing.nextSteps.push(ns)
@@ -52,8 +55,8 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
             }
           } else {
             // First occurrence: create entry
-            const nextSteps = row['Volgende Stap']
-              ? row['Volgende Stap'].split(',').map(s => s.trim())
+            const nextSteps = row['Next Step']
+              ? row['Next Step'].split(',').map(s => s.trim())
               : []
             labelMap.set(key, { row, nextSteps })
             orderedLabels.push(key)
@@ -71,13 +74,13 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
 
           const step: TestStep = {
             id: stepId,
-            label: row.Omschrijving || `Stap ${index + 1}`,
+            label: row.Omschrijving || `Step ${index + 1}`,
             type: type,
             status: 'pending'
           }
 
-          if (type === 'endpoint' && row['Eindpunt Type']) {
-            const endpointType = row['Eindpunt Type'].toLowerCase()
+          if (type === 'endpoint' && row['Endpoint Type']) {
+            const endpointType = row['Endpoint Type'].toLowerCase()
             if (endpointType === 'success' || endpointType === 'failure' || endpointType === 'exit') {
               step.endpointType = endpointType
             }
@@ -87,7 +90,7 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
           labelToStepId.set(key, stepId)
         })
 
-        // Create edges based on merged Volgende Stap values
+        // Create edges based on merged Next Step values
         // Forward edges (to later nodes): bottom → top
         // Backward edges (to earlier nodes / loops): right → left
         const edges: Edge[] = []
@@ -123,11 +126,11 @@ export function parseExcelToSteps(file: File): Promise<ParseResult> {
 
         resolve({ steps, edges })
       } catch (error) {
-        reject(new Error(`Fout bij het lezen van Excel bestand: ${error}`))
+        reject(new Error(`Error reading Excel file: ${error}`))
       }
     }
 
-    reader.onerror = () => reject(new Error('Fout bij het lezen van bestand'))
+    reader.onerror = () => reject(new Error('Error reading file'))
     reader.readAsBinaryString(file)
   })
 }
@@ -178,131 +181,131 @@ function normalizeType(type: string): TestStep['type'] {
 export function generateExcelTemplate(): void {
   const template = [
     {
-      Omschrijving: 'Start van test',
+      Omschrijving: 'Start of test',
       Type: 'Start',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Open homepage',
-      Beschrijving: 'Beginpunt van de flow'
+      'Endpoint Type': '',
+      'Next Step': 'Open homepage',
+      Description: 'Starting point of the flow'
     },
     {
       Omschrijving: 'Open homepage',
-      Type: 'Pagina',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Accepteer cookies',
-      Beschrijving: 'Navigeer naar de homepage'
+      Type: 'Page',
+      'Endpoint Type': '',
+      'Next Step': 'Accept cookies',
+      Description: 'Navigate to the homepage'
     },
     {
-      Omschrijving: 'Accepteer cookies',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Is homepage geladen?',
-      Beschrijving: 'Cookie consent accepteren'
+      Omschrijving: 'Accept cookies',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Is homepage loaded?',
+      Description: 'Accept cookie consent'
     },
     {
-      Omschrijving: 'Is homepage geladen?',
-      Type: 'Beslissing',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Klik op product, Homepage load error',
-      Beschrijving: 'Check of homepage succesvol is geladen (YES -> Klik op product, NO -> Error)'
+      Omschrijving: 'Is homepage loaded?',
+      Type: 'Decision',
+      'Endpoint Type': '',
+      'Next Step': 'Click on product, Homepage load error',
+      Description: 'Check if homepage loaded successfully (YES -> Click on product, NO -> Error)'
     },
     {
       Omschrijving: 'Homepage load error',
-      Type: 'Eindpunt',
-      'Eindpunt Type': 'Failure',
-      'Volgende Stap': '',
-      Beschrijving: 'Homepage kon niet laden'
+      Type: 'Endpoint',
+      'Endpoint Type': 'Failure',
+      'Next Step': '',
+      Description: 'Homepage could not load'
     },
     {
-      Omschrijving: 'Klik op product',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Product detail pagina',
-      Beschrijving: 'Gebruiker klikt op product'
+      Omschrijving: 'Click on product',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Product detail page',
+      Description: 'User clicks on product'
     },
     {
-      Omschrijving: 'Product detail pagina',
-      Type: 'Pagina',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Voeg toe aan winkelwagen',
-      Beschrijving: 'Bekijk product details'
+      Omschrijving: 'Product detail page',
+      Type: 'Page',
+      'Endpoint Type': '',
+      'Next Step': 'Add to cart',
+      Description: 'View product details'
     },
     {
-      Omschrijving: 'Voeg toe aan winkelwagen',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Is product toegevoegd?',
-      Beschrijving: 'Product toevoegen aan cart'
+      Omschrijving: 'Add to cart',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Is product added?',
+      Description: 'Add product to cart'
     },
     {
-      Omschrijving: 'Is product toegevoegd?',
-      Type: 'Beslissing',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Ga naar checkout, Toevoegen mislukt',
-      Beschrijving: 'Check of product in cart zit (YES -> Checkout, NO -> Mislukt)'
+      Omschrijving: 'Is product added?',
+      Type: 'Decision',
+      'Endpoint Type': '',
+      'Next Step': 'Go to checkout, Add failed',
+      Description: 'Check if product is in cart (YES -> Checkout, NO -> Failed)'
     },
     {
-      Omschrijving: 'Toevoegen mislukt',
-      Type: 'Eindpunt',
-      'Eindpunt Type': 'Failure',
-      'Volgende Stap': '',
-      Beschrijving: 'Product kon niet worden toegevoegd'
+      Omschrijving: 'Add failed',
+      Type: 'Endpoint',
+      'Endpoint Type': 'Failure',
+      'Next Step': '',
+      Description: 'Product could not be added'
     },
     {
-      Omschrijving: 'Ga naar checkout',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Vul gegevens in',
-      Beschrijving: 'Navigeer naar afrekenen'
+      Omschrijving: 'Go to checkout',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Fill in details',
+      Description: 'Navigate to checkout'
     },
     {
-      Omschrijving: 'Vul gegevens in',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Selecteer betaalmethode',
-      Beschrijving: 'Invoeren contactgegevens en adres'
+      Omschrijving: 'Fill in details',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Select payment method',
+      Description: 'Enter contact details and address'
     },
     {
-      Omschrijving: 'Selecteer betaalmethode',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      'Volgende Stap': 'Bestel succesvol',
-      Beschrijving: 'Kies iDeal of creditcard'
+      Omschrijving: 'Select payment method',
+      Type: 'Action',
+      'Endpoint Type': '',
+      'Next Step': 'Order successful',
+      Description: 'Choose payment method'
     },
     {
-      Omschrijving: 'Plaats bestelling',
-      Type: 'Actie',
-      'Eindpunt Type': '',
-      Beschrijving: 'Bevestig en betaal'
+      Omschrijving: 'Place order',
+      Type: 'Action',
+      'Endpoint Type': '',
+      Description: 'Confirm and pay'
     },
     {
-      Omschrijving: 'Is betaling succesvol?',
-      Type: 'Beslissing',
-      'Eindpunt Type': '',
-      Beschrijving: 'Check payment status'
+      Omschrijving: 'Is payment successful?',
+      Type: 'Decision',
+      'Endpoint Type': '',
+      Description: 'Check payment status'
     },
     {
-      Omschrijving: 'Betaling mislukt',
-      Type: 'Eindpunt',
-      'Eindpunt Type': 'Failure',
-      Beschrijving: 'Payment declined'
+      Omschrijving: 'Payment failed',
+      Type: 'Endpoint',
+      'Endpoint Type': 'Failure',
+      Description: 'Payment declined'
     },
     {
-      Omschrijving: 'Zie bevestigingspagina',
-      Type: 'Pagina',
-      'Eindpunt Type': '',
-      Beschrijving: 'Order confirmation weergegeven'
+      Omschrijving: 'View confirmation page',
+      Type: 'Page',
+      'Endpoint Type': '',
+      Description: 'Order confirmation displayed'
     },
     {
-      Omschrijving: 'Test succesvol',
-      Type: 'Eindpunt',
-      'Eindpunt Type': 'Success',
-      Beschrijving: 'Volledige flow geslaagd'
+      Omschrijving: 'Test successful',
+      Type: 'Endpoint',
+      'Endpoint Type': 'Success',
+      Description: 'Complete flow passed'
     }
   ]
   
   const worksheet = XLSX.utils.json_to_sheet(template)
   const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Test Stappen')
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Test Steps')
   
   XLSX.writeFile(workbook, 'test_path_template.xlsx')
 }

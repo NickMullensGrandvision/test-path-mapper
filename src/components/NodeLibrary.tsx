@@ -1,43 +1,16 @@
 import { useState, useRef } from 'react'
-import { TestPath } from '../App'
-import { PageElement, PageElementEditor, type ValidationSet, type ValidationRule } from './PageElementEditor'
+import type { Flow, Page, Element, ValidationSet, ValidationRule, RecordedPage } from '../types/domain'
+import { PageElementEditor } from './PageElementEditor'
 import { exportPageDataToExcel, importPageConditionsFromExcel } from '../utils/excelImport'
 import './NodeLibrary.css'
 
-// Interface for extension recording import
-export interface RecordedPage {
-  url: string
-  title: string
-  screenshot?: string
-  elements: Array<{
-    name: string
-    type: string
-    selector: string
-    xpath?: string
-    placeholder?: string
-    options?: string[]
-    validation?: {
-      required?: boolean
-      pattern?: string
-      minLength?: number
-      maxLength?: number
-    }
-  }>
-  recordedAt: string
-}
+// Re-export legacy aliases
+export type { Page as NodeTemplate, RecordedPage } from '../types/domain'
 
-export interface NodeTemplate {
-  id: string
-  label: string
-  type: 'page'
-  description?: string
-  url?: string
-  screenshot?: string              // Base64 screenshot from extension recording
-  pageNotes?: string
-  elements?: PageElement[]
-  recordedAt?: Date                // When recorded via extension
-  createdAt: Date
-}
+// Lokale aliases zodat bestaande code ongewijzigd blijft
+type PageElement = Element
+type NodeTemplate = Page
+type TestPath = Flow
 
 interface NodeLibraryProps {
   onAddTemplate: (template: NodeTemplate, oldLabel?: string) => void
@@ -152,6 +125,7 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
           elements,
           recordedAt: new Date(data.recordedAt),
           createdAt: new Date(),
+          updatedAt: new Date().toISOString(),
         }
 
         onAddTemplate(template)
@@ -179,7 +153,8 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
       label: newLabel.trim(),
       type: 'page',
       description: newDescription.trim() || undefined,
-      createdAt: new Date()
+      createdAt: new Date(),
+      updatedAt: new Date().toISOString()
     }
 
     onAddTemplate(template)
@@ -284,7 +259,8 @@ export function NodeLibrary({ templates, onAddTemplate, onDeleteTemplate, testPa
                   ...t,
                   id: `template_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
                   label: `Copy of ${t.label}`,
-                  createdAt: new Date()
+                  createdAt: new Date(),
+                  updatedAt: new Date().toISOString()
                 }
                 onAddTemplate(newTemplate)
                 alert(`Copy created: ${newTemplate.label}`)
